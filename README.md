@@ -56,6 +56,42 @@ The packs are built here. You need a Mac with Xcode, and no signing key.
 `make packs REBUILD=zh-pinyin-1.1.0` builds a published version again, to compare it. `entries/` has one file for each
 published version, and the indexes are made only from it. `make check-index` compares the two and checks the signatures.
 
+### Test
+
+Open a pull request. The workflow `packs` builds the new versions on GitHub's Mac, compares each with the last published
+one (`make changes`), installs it in the app and types with it (`make type`). It does that in two releases of the app: the
+pack's minimum app and the newest one. If GitHub's Mac cannot run the app's tests, run `make packs changes type` on a Mac
+of your own before publishing.
+
+Apps before 0.7.9 have no such test. Before publishing a repair for them (1.1.x), install the pack in app 0.7.7 and 0.7.8 on
+a test Mac with `AllInOneIME --install-pack`, and run the Rime tests of these two releases on it.
+
+### Publish
+
+After the merge, wait for the run of `packs` on `main`. Then, on the owner's Mac, with a clean clone at `origin/main`:
+
+    Scripts/publish.sh
+
+It takes the packs from that run, makes the GitHub release, signs the index, merges it by a pull request, and waits until
+the users get it. If more than words changed, it shows the changes and stops; read them and start it again with
+`--approved zh-pinyin-1.2.0`. If it stops for another reason, start it again: it goes on where it was.
+
+After publishing, install the pack once from the public address, on another Mac:
+`AllInOneIME --install-pack zh-pinyin --packs-dir <empty folder>`.
+
+### Withdraw
+
+    Scripts/publish.sh --withdraw zh-pinyin-1.2.0
+
+New installs stop within minutes. The release stays, and people who have the version keep it. To repair it for them,
+publish a higher number, with the old pins if need be.
+
+### Who gets a new pack
+
+- Chinese: the app updates it by itself, unless "Check for updates automatically" is off. New versions after 1.1.x go to app
+  0.7.9 and later; older apps keep the newest version made for them.
+- Korean, Hindi and the coding languages: a click in Settings.
+
 ## Licenses
 
 Each pack keeps its own license: `zh-pinyin` carries rime-ice's `LICENSE` (GPL-3.0) inside the archive, and the licenses of
@@ -98,3 +134,30 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 3. 雾凇拼音的脚本变了，编译会显示改动。读完再运行 `make lua-list`，并提交 `zh-pinyin/lua.sha256`。
 
 `make packs REBUILD=zh-pinyin-1.1.0` 重新编译发布过的版本，用来比较。`entries/` 里每个发布过的版本一个文件，索引只由它生成。`make check-index` 比较两者并检查签名。
+
+### 测试
+
+开一个 pull request。工作流 `packs` 在 GitHub 的 Mac 上编译新版本，和上一个发布的版本比较（`make changes`），装进 App 并试着打字（`make type`）。App 用两个发布版：语言包的最低 App 版本，和最新的版本。如果 GitHub 的 Mac 跑不了 App 的测试，发布前在自己的 Mac 上运行 `make packs changes type`。
+
+0.7.9 之前的 App 没有这个测试。给它们发布修复版（1.1.x）之前，在一台测试用的 Mac 上用 `AllInOneIME --install-pack` 把语言包装进 0.7.7 和 0.7.8，并用它跑这两个版本的 Rime 测试。
+
+### 发布
+
+合并后，等 `main` 上的 `packs` 运行结束。然后在所有者的 Mac 上，用一个干净的、位于 `origin/main` 的克隆：
+
+    Scripts/publish.sh
+
+它从那次运行取出语言包，建 GitHub Release，给索引签名，用 pull request 合并，再等到用户能拿到为止。如果改动不只是词，它会显示改动并停下；读完后加上 `--approved zh-pinyin-1.2.0` 再运行。因为别的原因停下时，再运行一次就会接着做。
+
+发布后，在另一台 Mac 上从公开地址装一次：`AllInOneIME --install-pack zh-pinyin --packs-dir <空文件夹>`。
+
+### 撤回
+
+    Scripts/publish.sh --withdraw zh-pinyin-1.2.0
+
+几分钟内就不再有新的安装。Release 保留，已经装了这个版本的人继续用它。要替他们修好，就发布一个更高的版本号，需要时用回旧的固定值。
+
+### 谁会得到新的语言包
+
+- 中文：App 自己更新，除非关掉了「自动检查更新」。1.1.x 之后的新版本给 0.7.9 及以上的 App；更早的 App 保留适合它们的最新版本。
+- 韩语、印地语和编程语言：在设置里点一下。

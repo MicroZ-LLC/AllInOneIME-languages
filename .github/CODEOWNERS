@@ -1,0 +1,6 @@
+# The owner approves every change of code, and of the list of scripts somebody has read. Values (versions.mk) and entries
+# need no approval here: the checks and the signing script look at them.
+/Scripts/ @weijianz-opc
+/Makefile @weijianz-opc
+/.github/ @weijianz-opc
+/zh-pinyin/lua.sha256 @weijianz-opc
