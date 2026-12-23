@@ -1,7 +1,7 @@
 # Builds, checks and tries the language packs. `make` alone says what there is. The values are in versions.mk; the work
 # is done by the scripts in Scripts/. Publishing is not make's: Scripts/publish.sh.
 
-.PHONY: help packs changes type check-index lua-list
+.PHONY: help packs changes type check-index lua-list test
 .NOTPARALLEL:
 
 help:
@@ -10,6 +10,7 @@ help:
 	@echo "make type         installs each new pack in the app and types with it (a Mac with Xcode)"
 	@echo "make check-index  checks the signed indexes, entries/ and every address"
 	@echo "make lua-list     lists the scripts of the pinned rime-ice as read (zh-pinyin/lua.sha256)"
+	@echo "make test         tests the scripts; it needs no network and no key"
 
 # versions.mk holds values only. It is checked before make reads it, so that no line of it can run anything.
 VERSIONS := versions.mk
@@ -45,3 +46,6 @@ check-index:
 
 lua-list:
 	@$(RUN) Scripts/build-packs.sh --lua-list
+
+test:
+	@python3 -B -m unittest discover -s Tests
