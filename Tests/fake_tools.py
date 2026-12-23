@@ -5,14 +5,11 @@
   swift   does what Scripts/build-packs-index.swift does, with a true Ed25519 signature of a test key
 """
 import base64
-import fnmatch
 import json
 import os
-import shutil
-import subprocess
 import sys
 
-import support
+import plain
 
 FAKE, ORIGIN = os.environ["FAKE"], os.environ["ORIGIN"]
 STATE = os.path.join(FAKE, "gh.json")
@@ -23,7 +20,12 @@ def stop(text, code=1):
     sys.exit(code)
 
 
+def copy(path, other):
+    plain.write(other, plain.read_bytes(path))
+
+
 def git(*arguments):
+    import subprocess
     done = subprocess.run([os.environ["REAL_GIT"], "-C", ORIGIN] + list(arguments), stdout=subprocess.PIPE)
     if done.returncode:
         stop("fake: git %s failed" % " ".join(arguments))
@@ -77,7 +79,8 @@ def gh_run_list(state, words, given):
 
 
 def gh_run_download(state, words, given):
-    shutil.copytree(os.path.join(FAKE, "run"), given["--dir"], dirs_exist_ok=True)
+    for name in os.listdir(os.path.join(FAKE, "run")):
+        copy(os.path.join(FAKE, "run", name), os.path.join(given["--dir"], name))
 
 
 def gh_release_list(state, words, given):
@@ -101,8 +104,7 @@ def gh_release_upload(state, words, given):
         name = os.path.basename(path)
         if name in release["assets"]:
             stop("asset under the same name already exists: %s" % name)
-        os.makedirs(os.path.dirname(asset(words[0], name)), exist_ok=True)
-        shutil.copy(path, asset(words[0], name))
+        copy(path, asset(words[0], name))
         release["assets"].append(name)
 
 
@@ -113,11 +115,11 @@ def gh_release_view(state, words, given):
 
 
 def gh_release_download(state, words, given):
-    names = [name for name in state["releases"].get(words[0], {"assets": []})["assets"] if fnmatch.fnmatch(name, given["--pattern"])]
+    names = [name for name in state["releases"].get(words[0], {"assets": []})["assets"] if name == given["--pattern"]]
     if not names:
         stop("no assets match the file pattern")
     for name in names:
-        shutil.copy(asset(words[0], name), given["--dir"])
+        copy(asset(words[0], name), os.path.join(given["--dir"], name))
 
 
 def gh_release_edit(state, words, given):
@@ -172,28 +174,29 @@ def gh_issue_create(state, words, given):
 
 def curl(arguments):
     path, url = arguments[arguments.index("-o") + 1], arguments[-1]
-    if url.startswith(support.SITE + "/"):
-        name, late = url[len(support.SITE) + 1:], os.path.join(FAKE, "late")
+    if url.startswith(plain.SITE + "/"):
+        name, late = url[len(plain.SITE) + 1:], os.path.join(FAKE, "late")
         data = git("show", "main:" + name)
         if os.path.exists(late):
-            left = int(support.read(late))
-            support.write(late, str(left - 1))
+            left = int(plain.read(late))
+            plain.write(late, str(left - 1))
             data = b"old\n" if left > 0 else data
     else:
         web = os.path.join(FAKE, "web.json")
-        pages = json.loads(support.read(web)) if os.path.exists(web) else {}
+        pages = json.loads(plain.read(web)) if os.path.exists(web) else {}
         if url not in pages:
             stop("curl: (22) The requested URL returned error: 404", 22)
         data = base64.b64decode(pages[url])
     cut = os.path.join(FAKE, "cut")
     if os.path.exists(cut):
         os.remove(cut)
-        support.write(path, data[:len(data) // 2])
+        plain.write(path, data[:len(data) // 2])
         stop("curl: (18) transfer closed with outstanding read data remaining", 18)
-    support.write(path, data)
+    plain.write(path, data)
 
 
 def swift(arguments):
+    import subprocess
     script, rest, key_file = os.path.abspath(arguments[0]), arguments[1:], None
     folder = os.path.dirname(script)
     entries = os.path.join(os.path.dirname(folder), "entries")
@@ -208,12 +211,14 @@ def swift(arguments):
     if key_file is None:
         stop("fake swift: there is no real key here")
     if not os.path.exists(key_file):
-        support.write(key_file, base64.b64encode(b"a test key and never another one"))
-    data = support.index_text(json.loads(done.stdout))
-    public, signature = support.sign(base64.b64decode(support.read(key_file)), data)
+        plain.write(key_file, base64.b64encode(b"a test key and never another one"))
+    data = plain.index_text(json.loads(done.stdout))
+    public, signature = plain.sign(base64.b64decode(plain.read(key_file)), data)
+    if os.path.exists(os.path.join(FAKE, "bad-signature")):
+        signature = plain.sign(base64.b64decode(plain.read(key_file)), data + b"other")[1]
     print("test public key: %s" % public)
-    support.write(os.path.join(rest[-1], name), data)
-    support.write(os.path.join(rest[-1], name + ".sig"), signature + "\n")
+    plain.write(os.path.join(rest[-1], name), data)
+    plain.write(os.path.join(rest[-1], name + ".sig"), signature + "\n")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,6 @@
 and stand-ins for gh, curl, swift and git in front of PATH (fake_tools.py). Nothing here reaches the network, the real
 repository, the user's settings or a key."""
 import base64
-import hashlib
 import json
 import os
 import shutil
@@ -11,9 +10,10 @@ import sys
 import tempfile
 import unittest
 
+from plain import REPOSITORY, SITE, index_text, read, read_bytes, sha256, sign, write  # noqa: F401 the tests take them from here
+
 TESTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TESTS)
-REPOSITORY, SITE = "somebody/copy", "https://copy.example"
 RELEASES = "https://github.com/%s/releases/download/" % REPOSITORY
 REAL_GIT = shutil.which("git")
 
@@ -26,35 +26,13 @@ printf '%s\\n' "$tool $*" >> "$FAKE/calls"
 at="" when=""
 [ ! -f "$FAKE/fail" ] || read -r at when < "$FAKE/fail"
 [ "$at$when" != "${n}before" ] || exit 1
-if [ "$tool" != git ]; then "$REAL_PYTHON" -B "$TESTS/fake_tools.py" "$tool" "$@"
+if [ "$tool" != git ]; then "$REAL_PYTHON" -BSEs "$TESTS/fake_tools.py" "$tool" "$@"
 elif [ -f "$FAKE/origin" ] && [ "$*" = "remote get-url origin" ]; then cat "$FAKE/origin"
 else "$REAL_GIT" "$@"; fi
 code=$?
 [ "$at$when" != "${n}after" ] || exit 1
 exit $code
 """
-
-
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def write(path, data=b"", mode=None):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "wb") as file:
-        file.write(data.encode("utf-8") if isinstance(data, str) else data)
-    if mode is not None:
-        os.chmod(path, mode)
-
-
-def read(path):
-    with open(path, encoding="utf-8") as file:
-        return file.read()
-
-
-def read_bytes(path):
-    with open(path, "rb") as file:
-        return file.read()
 
 
 def entry(name, version, min_app, coding=False, data=b"", releases=RELEASES, **changes):
@@ -82,12 +60,6 @@ def usual_entries(folder):
                  entry("hi-phonetic", "1.0.0", "0.6.2"), entry("c", "1.0.1", "0.6.7", coding=True)):
         entry_file(folder, made)
     write(os.path.join(folder, "withdrawn/.gitkeep"))
-
-
-def index_text(packs, generated="2026-01-02T03:04:05Z"):
-    """An index as the signing script writes it."""
-    index = {"schema": 1, "generated": generated, "packs": packs}
-    return (json.dumps(index, indent=2, sort_keys=True, ensure_ascii=False, separators=(",", " : ")) + "\n").encode("utf-8")
 
 
 def versions(**changes):
@@ -125,8 +97,8 @@ class World:
             os.makedirs(self.at(folder))
         for tool in ("git", "gh", "curl", "swift"):
             write(self.at("fake/bin", tool), GATE, 0o755)
-        # The scripts run with the python that runs the tests.
-        write(self.at("fake/bin/python3"), '#!/bin/sh\nexec "$REAL_PYTHON" "$@"\n', 0o755)
+        # The scripts run with the python that runs the tests, and without the packages of this machine.
+        write(self.at("fake/bin/python3"), '#!/bin/sh\nexec "$REAL_PYTHON" -SEs "$@"\n', 0o755)
         write(self.at("fake/count"), "0\n")
         write(self.at("fake/calls"))
         shutil.copytree(os.path.join(ROOT, "Scripts"), self.at("repo/Scripts"), ignore=shutil.ignore_patterns("__pycache__"))
@@ -202,40 +174,3 @@ class Case(unittest.TestCase):
         self.assertNotIn("Traceback", result.all)
         for text in said:
             self.assertIn(text, result.all)
-
-
-# Ed25519 (RFC 8032), to sign with a test key where there is no Swift. It is written apart from Scripts/check-index.py,
-# whose check of the signature stays as it is.
-P = 2**255 - 19
-ORDER = 2**252 + 27742317777372353535851937790883648493
-D = -121665 * pow(121666, P - 2, P) % P
-BASE = (15112221349535400772501151409588531511454012693041857206046113283949847762202,
-        46316835694926478169428394003475163141307993866256225615783033603165251855960)
-
-
-def multiplied(scalar):
-    """scalar times the base point, as 32 bytes."""
-    def add(p, q):
-        a, b = (p[1] - p[0]) * (q[1] - q[0]) % P, (p[1] + p[0]) * (q[1] + q[0]) % P
-        c, d = 2 * p[3] * q[3] * D % P, 2 * p[2] * q[2] % P
-        return (b - a) * (d - c) % P, (d + c) * (b + a) % P, (d - c) * (d + c) % P, (b - a) * (b + a) % P
-
-    result, step = (0, 1, 1, 0), (BASE[0], BASE[1], 1, BASE[0] * BASE[1] % P)
-    while scalar:
-        if scalar & 1:
-            result = add(result, step)
-        step, scalar = add(step, step), scalar >> 1
-    inverse = pow(result[2], P - 2, P)
-    return (result[1] * inverse % P | (result[0] * inverse % P & 1) << 255).to_bytes(32, "little")
-
-
-def sign(seed, data):
-    """(public key, signature) of data with a 32-byte seed, both as base64 text."""
-    digest = hashlib.sha512(seed).digest()
-    secret = int.from_bytes(digest[:32], "little") & ((1 << 254) - 8) | (1 << 254)
-    public = multiplied(secret)
-    r = int.from_bytes(hashlib.sha512(digest[32:] + data).digest(), "little") % ORDER
-    start = multiplied(r)
-    h = int.from_bytes(hashlib.sha512(start + public + data).digest(), "little") % ORDER
-    signature = start + ((r + h * secret) % ORDER).to_bytes(32, "little")
-    return base64.b64encode(public).decode(), base64.b64encode(signature).decode()
