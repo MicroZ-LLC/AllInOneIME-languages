@@ -76,7 +76,8 @@ After the merge, wait for the run of `packs` on `main`. Then, on the owner's Mac
 
 It takes the packs from that run, makes the GitHub release, signs the index, merges it by a pull request, and waits until
 the users get it. If more than words changed, it shows the changes and stops; read them and start it again with
-`--approved zh-pinyin-1.2.0`. If it stops for another reason, start it again: it goes on where it was.
+`--approved zh-pinyin-1.2.0`. It also stops at a pack for apps before 0.7.9, until you say in the same way that you typed
+with it. If it stops for another reason, start it again: it goes on where it was.
 
 After publishing, install the pack once from the public address, on another Mac:
 `AllInOneIME --install-pack zh-pinyin --packs-dir <empty folder>`.
@@ -151,7 +152,7 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 
     Scripts/publish.sh
 
-它从那次运行取出语言包，建 GitHub Release，给索引签名，用 pull request 合并，再等到用户能拿到为止。如果改动不只是词，它会显示改动并停下；读完后加上 `--approved zh-pinyin-1.2.0` 再运行。因为别的原因停下时，再运行一次就会接着做。
+它从那次运行取出语言包，建 GitHub Release，给索引签名，用 pull request 合并，再等到用户能拿到为止。如果改动不只是词，它会显示改动并停下；读完后加上 `--approved zh-pinyin-1.2.0` 再运行。语言包给 0.7.9 之前的 App 用时，它也会停下；手动打字测试过后，用同样的方式再运行。因为别的原因停下时，再运行一次就会接着做。
 
 发布后，在另一台 Mac 上从公开地址装一次：`AllInOneIME --install-pack zh-pinyin --packs-dir <空文件夹>`。
 

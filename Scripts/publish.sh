@@ -27,8 +27,11 @@ print('none' if not found else 'draft' if found[0]['isDraft'] else 'there')"
 CHECK_STATE="
 checks = [c for c in d['statusCheckRollup'] or [] if c.get('name') == 'index']
 done = [c for c in checks if c.get('status') == 'COMPLETED']
+held = d.get('mergeStateStatus') in ('BLOCKED', 'UNKNOWN')
+failed = [c for c in d['statusCheckRollup'] or [] if c.get('conclusion') in ('FAILURE', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE')]
 print('closed' if d['state'] != 'OPEN' else 'waiting' if d['headRefOid'] != sys.argv[2] else
-      'red' if any(c.get('conclusion') != 'SUCCESS' for c in done) else 'green' if checks and len(done) == len(checks) else 'waiting')"
+      'red' if any(c.get('conclusion') != 'SUCCESS' for c in done) or held and failed else
+      'waiting' if not checks or len(done) < len(checks) else 'held' if held else 'green')"
 export GH_PROMPT_DISABLED=1 GH_PAGER=cat LC_ALL=C
 
 fail() { echo "✗ $*" >&2; exit 1; }
@@ -183,8 +186,8 @@ publish_index() { # TITLE BRANCH KIND...
     publication HEAD "$(git -C "$work/tree" rev-parse HEAD)" || fail "the pull request would change more than entries/ and the indexes"
     commit=$(git -C "$work/tree" rev-parse HEAD)
     git -C "$work/tree" push -q --force origin "$commit:refs/heads/$branch" || fail "the branch $branch was not pushed"
-    gh pr list -R "$repository" --head "$branch" --base main --state open --json number > "$work/pulls.json" || fail "gh cannot list the pull requests"
-    pull=$(json "$work/pulls.json" "print(d[0]['number'] if d else '')")
+    gh pr list -R "$repository" --head "$branch" --base main --state open --json number,isCrossRepository > "$work/pulls.json" || fail "gh cannot list the pull requests"
+    pull=$(json "$work/pulls.json" "print(next((p['number'] for p in d if not p.get('isCrossRepository')), ''))")
     if [ -z "$pull" ]; then
         pull=$(gh pr create -R "$repository" --head "$branch" --base main --title "$title" \
             --body "Made by Scripts/publish.sh. The check \`index\` looks at the signature, entries/ and every address.") || fail "the pull request was not made"
@@ -192,19 +195,21 @@ publish_index() { # TITLE BRANCH KIND...
     fi
     case $pull in '' | *[!0-9]*) fail "gh named no pull request" ;; esac
 
-    step "Wait for the check \`index\` of pull request $pull"
-    deadline=$(($(date +%s) + limit))
+    step "Wait for the checks of pull request $pull"
+    began=$(date +%s)
     while :; do
         state=waiting
-        if gh pr view "$pull" -R "$repository" --json state,headRefOid,statusCheckRollup > "$work/pull.json"; then
+        if gh pr view "$pull" -R "$repository" --json state,headRefOid,statusCheckRollup,mergeStateStatus > "$work/pull.json"; then
             state=$(json "$work/pull.json" "$CHECK_STATE" "$commit")
         fi
         case $state in
             green) break ;;
-            red) fail "the check \`index\` of pull request $pull failed: see what it says. Nothing was merged" ;;
+            red) fail "a check of pull request $pull failed: see what it says. Nothing was merged" ;;
             closed) fail "pull request $pull was closed or merged by somebody else: look at it, then start again" ;;
         esac
-        [ "$(date +%s)" -lt "$deadline" ] || fail "the check \`index\` of pull request $pull did not end in $limit seconds: start again later"
+        allowed=$limit
+        [ "$state" != held ] || allowed=$((limit * 4)) # another check that main asks for may build a pack
+        [ $(($(date +%s) - began)) -lt "$allowed" ] || fail "the checks of pull request $pull did not end in $allowed seconds: start again later"
         sleep "$poll"
     done
     gh pr merge "$pull" -R "$repository" --squash --match-head-commit "$commit" || fail "pull request $pull was not merged: see why, then start again"
@@ -259,7 +264,7 @@ withdraw() { # LABEL
 }
 
 publish() { # APPROVED_LABELS (one text, with a space before and after each)
-    local approved=$1 labels="" kinds="" waiting="" entry one
+    local approved=$1 labels="" kinds="" waiting="" untyped="" entry one
     if publication HEAD^ HEAD && [ -z "$(unpublished)" ]; then
         echo "Every version in versions.mk is published or withdrawn, and this commit is the last publication."
         wait_served
@@ -280,6 +285,10 @@ publish() { # APPROVED_LABELS (one text, with a space before and after each)
         if [ "$(tail -n 1 "$(changes_of)")" != "words-only: yes" ]; then
             case $approved in *" $label "*) ;; *) waiting="$waiting $label"; cat "$(changes_of)" ;; esac
         fi
+        if [ "$kind" = packs ] && [ "$(printf '%s\n0.7.9\n' "$min_app" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != 0.7.9 ]; then
+            echo "Note: $label goes to apps before 0.7.9, which packs.yml cannot type with. README.md says how to test that by hand."
+            case $approved in *" $label "*) ;; *) untyped="$untyped $label" ;; esac
+        fi
     done
     for one in $approved; do
         case "$labels " in *" $one "*) ;; *) fail "--approved $one: this run built$labels" ;; esac
@@ -295,11 +304,14 @@ publish() { # APPROVED_LABELS (one text, with a space before and after each)
     for entry in "$work"/run/*.entry; do
         read_pack "$entry"
         cp "$entry" "$work/tree/entries/$kind/$label.json"
-        if [ "$kind" = packs ] && [ "$(printf '%s\n0.7.9\n' "$min_app" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != 0.7.9 ]; then
-            echo "Note: $label goes to apps before 0.7.9, which packs.yml cannot type with. README.md says how to test that by hand."
-        fi
     done
     check_tree "with these entries the index would not be signed: nothing was published"
+    if [ -n "$untyped" ]; then
+        echo "No app has typed with:$untyped. Nothing was published. After the test by hand, start again with:"
+        for one in $approved $untyped; do printf ' --approved %s' "$one"; done | sed 's|^|  Scripts/publish.sh|'
+        echo
+        exit 3
+    fi
     for entry in "$work"/run/*.entry; do read_pack "$entry"; release; done
     # shellcheck disable=SC2086 # one word each
     publish_index "Publish$(echo "$labels" | sed 's/ /, /g; s/^,//')" "publish$(echo "$labels" | tr ' +#' '---')" $kinds

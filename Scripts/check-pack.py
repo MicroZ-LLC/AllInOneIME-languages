@@ -147,7 +147,8 @@ def block(text, key):
 def translator(folder):
     """People's learned words are kept under the name and the kind of the main translator's dictionary."""
     problems = []
-    for path in ("rime_ice.schema.yaml", "build/rime_ice.schema.yaml"):
+    schemas = ["rime_ice.schema.yaml", "build/rime_ice.schema.yaml"]
+    for path in schemas + [name for name in SHUANGPIN if os.path.exists(os.path.join(folder, name))]:
         try:
             values = block(text_of(os.path.join(folder, path)), "translator")
         except ValueError as error:
