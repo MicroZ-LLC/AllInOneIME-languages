@@ -1,0 +1,9 @@
+{
+  "language": "go",
+  "minAppVersion": "0.6.7",
+  "sha256": "977e4adbfeb323ebc52fd6d249748f37f5fa452890092b9e7b6ee521c3974f4a",
+  "size": 3046,
+  "title": "Go",
+  "url": "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/coding-go-1.0.1/go-1.0.1.json",
+  "version": "1.0.1"
+}
