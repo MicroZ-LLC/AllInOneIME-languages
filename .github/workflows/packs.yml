@@ -18,15 +18,13 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
-      # v5
-      - uses: actions/checkout@0000000000000000000000000000000000000000
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - run: make packs changes type
       # The archives, their entries and the lists of changes: Scripts/publish.sh takes them from here. None if nothing
       # was to be built.
-      # v5
-      - uses: actions/upload-artifact@0000000000000000000000000000000000000000
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: packs
@@ -39,8 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      # v5
-      - uses: actions/checkout@0000000000000000000000000000000000000000
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - run: make check-index
@@ -54,8 +51,7 @@ jobs:
       issues: write
       actions: write
     steps:
-      # v5
-      - uses: actions/checkout@0000000000000000000000000000000000000000
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - run: Scripts/upstream.sh

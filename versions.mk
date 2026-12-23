@@ -31,7 +31,7 @@ CODING_TYPESCRIPT_VERSION := 1.0.1
 CODING_TYPESCRIPT_MIN_APP := 0.6.7
 
 # AllInOneIME-Core at this commit: LanguagePacks/ and CodingPacks/.
-CORE_COMMIT := 0000000000000000000000000000000000000000
+CORE_COMMIT := 095fcb6a3bcf5ccc30472fd0a4be06d780c34974
 
 # rime-ice (GPL-3.0): its release's full.zip.
 RIME_ICE_TAG := 2026.06.30
