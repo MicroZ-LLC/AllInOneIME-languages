@@ -1,0 +1,10 @@
+{
+  "id": "ko-hangul",
+  "installedSize": 1420,
+  "minAppVersion": "0.6.2",
+  "sha256": "550ccadea23ef8e934cd6c3c936382db8fd82d4d4fcf953671192c226daf3656",
+  "size": 740,
+  "upstream": "AllInOneIME",
+  "url": "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/ko-hangul-1.0.0/ko-hangul-1.0.0.tar.xz",
+  "version": "1.0.0"
+}
