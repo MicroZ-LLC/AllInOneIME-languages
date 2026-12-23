@@ -295,7 +295,9 @@ publish() { # APPROVED_LABELS (one text, with a space before and after each)
     done
     if [ -n "$waiting" ]; then
         echo "More than words changed in:$waiting. Nothing was published. If that is all right, start again with:"
-        for one in $approved $waiting; do printf ' --approved %s' "$one"; done | sed 's|^|  Scripts/publish.sh|'
+        [ -z "$untyped" ] || echo "(No app has typed with:$untyped. Test by hand first.)"
+        for one in $(printf '%s\n' $approved $waiting $untyped | awk '!seen[$0]++'); do printf ' --approved %s' "$one"; done |
+            sed 's|^|  Scripts/publish.sh|'
         echo
         exit 3
     fi
