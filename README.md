@@ -58,6 +58,8 @@ published version, and the indexes are made only from it. `make check-index` com
 
 ### Test
 
+`make test` tests the scripts of this repository; it needs no network and no signing key.
+
 Open a pull request. The workflow `packs` builds the new versions on GitHub's Mac, compares each with the last published
 one (`make changes`), installs it in the app and types with it (`make type`). It does that in two releases of the app: the
 pack's minimum app and the newest one. If GitHub's Mac cannot run the app's tests, run `make packs changes type` on a Mac
@@ -136,6 +138,8 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 `make packs REBUILD=zh-pinyin-1.1.0` 重新编译发布过的版本，用来比较。`entries/` 里每个发布过的版本一个文件，索引只由它生成。`make check-index` 比较两者并检查签名。
 
 ### 测试
+
+`make test` 测试本仓库的脚本，不需要网络，也不需要签名密钥。
 
 开一个 pull request。工作流 `packs` 在 GitHub 的 Mac 上编译新版本，和上一个发布的版本比较（`make changes`），装进 App 并试着打字（`make type`）。App 用两个发布版：语言包的最低 App 版本，和最新的版本。如果 GitHub 的 Mac 跑不了 App 的测试，发布前在自己的 Mac 上运行 `make packs changes type`。
 
