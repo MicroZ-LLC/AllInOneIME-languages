@@ -63,7 +63,7 @@ rime-quick and rime-cangjie beside their data. `ko-hangul` and
 `hi-phonetic` are AllInOneIME's own data, kept in AllInOneIME-Core (`LanguagePacks/`) under the same license as the app
 (FSL-1.1-ALv2). [`NOTICES.md`](NOTICES.md) says what is in the Chinese pack and whose it is.
 
-This repository is GPL-3.0, but `Scripts/make-language-pack.sh` and `Scripts/build-packs-index.swift` came from the app and keep its license, [FSL-1.1-ALv2](https://github.com/MicroZ-LLC/AllInOneIME/blob/main/LICENSE).
+This repository is GPL-3.0, but `Scripts/make-language-pack.sh` and `Scripts/build-packs-index.swift` came from the app and keep its license, [FSL-1.1-ALv2](https://github.com/MicroZ-LLC/AllInOneIME/blob/HEAD/LICENSE).
 
 ---
 

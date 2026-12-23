@@ -1,0 +1,63 @@
+# Builds every new pack, compares it with the last one and types with it; checks the signed indexes; and once a week looks
+# for a new rime-ice. It has no secret and publishes nothing: Scripts/publish.sh does, on the owner's Mac.
+name: packs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      # v5
+      - uses: actions/checkout@0000000000000000000000000000000000000000
+        with:
+          persist-credentials: false
+      - run: make packs changes type
+      # The archives, their entries and the lists of changes: Scripts/publish.sh takes them from here. None if nothing
+      # was to be built.
+      # v5
+      - uses: actions/upload-artifact@0000000000000000000000000000000000000000
+        if: ${{ !cancelled() }}
+        with:
+          name: packs
+          path: build/packs/
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 90
+
+  index:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # v5
+      - uses: actions/checkout@0000000000000000000000000000000000000000
+        with:
+          persist-credentials: false
+      - run: make check-index
+
+  upstream:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      # v5
+      - uses: actions/checkout@0000000000000000000000000000000000000000
+        with:
+          persist-credentials: false
+      - run: Scripts/upstream.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
