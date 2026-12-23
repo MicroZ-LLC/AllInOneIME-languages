@@ -139,11 +139,11 @@ for name in $(names); do
         [ -e "$BUILD/entries/withdrawn/$label.json" ]; then continue; fi
     wanted="$wanted $name" labels="$labels$label "
     if is_coding "$name"; then
-        printf '{"language":"%s","minAppVersion":"%s","sha256":"%s","size":1,"title":"-","url":"-","version":"%s"}\n' \
-            "$name" "$min_app" "$zeros" "$version" > "$planned/coding/$label.json"
+        printf '{"language":"%s","minAppVersion":"%s","sha256":"%s","size":1,"title":"-","url":"planned/%s","version":"%s"}\n' \
+            "$name" "$min_app" "$zeros" "$label" "$version" > "$planned/coding/$label.json"
     else
-        printf '{"id":"%s","installedSize":1,"minAppVersion":"%s","sha256":"%s","size":1,"upstream":"-","url":"-","version":"%s"}\n' \
-            "$name" "$min_app" "$zeros" "$version" > "$planned/packs/$label.json"
+        printf '{"id":"%s","installedSize":1,"minAppVersion":"%s","sha256":"%s","size":1,"upstream":"-","url":"planned/%s","version":"%s"}\n' \
+            "$name" "$min_app" "$zeros" "$label" "$version" > "$planned/packs/$label.json"
     fi
 done
 if [ -n "${REBUILD:-}" ]; then

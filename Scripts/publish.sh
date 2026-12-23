@@ -54,8 +54,9 @@ publication() { # FROM TO
 }
 
 need_clean_main() {
-    local head main
-    [ -z "$(git status --porcelain)" ] || fail "this clone has changes: commit or remove them, then start again"
+    local head main changes
+    changes=$(git status --porcelain) || fail "git status failed: this clone's changes cannot be read"
+    [ -z "$changes" ] || fail "this clone has changes: commit or remove them, then start again"
     git fetch -q origin "+refs/heads/main:refs/remotes/origin/main" || fail "origin cannot be read"
     head=$(git rev-parse HEAD) main=$(git rev-parse origin/main)
     [ "$head" != "$main" ] || return 0

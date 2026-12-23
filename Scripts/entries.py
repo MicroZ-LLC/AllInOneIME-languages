@@ -146,7 +146,11 @@ def newest(entries, name, app):
 
 
 def rules(found):
-    problems = []
+    problems, addresses = [], {}
+    for entry in found["packs"] + found["coding"]:
+        first = addresses.setdefault(entry["url"], entry)
+        if first is not entry:
+            problems.append("%s has the address of %s" % (label(entry), label(first)))
     for entries in found.values():
         ordered = sorted(entries, key=lambda entry: (name_of(entry), number(entry["version"])))
         for before, after in zip(ordered, ordered[1:]):

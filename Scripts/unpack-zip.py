@@ -16,6 +16,8 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
     for item in archive.infolist():
         if stat.S_ISLNK(item.external_attr >> 16):
             sys.exit("error: %s has a link: %s" % (sys.argv[1], item.filename))
+        if item.filename.startswith("/") or ".." in item.filename.split("/"):
+            sys.exit("error: %s has a file outside its folder: %s" % (sys.argv[1], item.filename))
         path = archive.extract(item, sys.argv[2])
         if not item.is_dir():
             seconds = calendar.timegm(item.date_time + (0, 0, 0))

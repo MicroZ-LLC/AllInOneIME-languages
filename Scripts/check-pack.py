@@ -65,11 +65,14 @@ def scripts(folder):
 
 
 def general(folder, name):
-    """Links, programs, compiled Lua, and lua/ in another pack: what the app refuses."""
-    problems = []
+    """Links, programs, compiled Lua, lua/ in another pack, and names a Mac's disk cannot keep apart: what the app refuses."""
+    problems, names = [], {}
     for path, full, info in walk(folder):
-        if not re.fullmatch(r"[A-Za-z0-9._+@ /-]+", path):
+        if not re.fullmatch(r"[A-Za-z0-9._+@/-]+", path):
             problems.append("a file name with unusual characters: %r" % path)
+        twin = names.setdefault(path.lower(), path)
+        if twin != path:
+            problems.append("%s and %s differ only in capital letters" % (twin, path))
         extension = os.path.splitext(path)[1].lower()
         if stat.S_ISLNK(info.st_mode):
             problems.append("%s is a link" % path)
@@ -86,8 +89,10 @@ def general(folder, name):
         with open(full, "rb") as file:
             start = file.read(4)
         in_lua = path.startswith("lua/")
-        if start.startswith(PROGRAM):
+        if start.startswith(PROGRAM) or info.st_mode & 0o111:
             problems.append("%s is a program" % path)
+        elif start.startswith(b"\x1bLua"):
+            problems.append("%s is compiled Lua" % path)
         elif in_lua and path.endswith(".lua"):
             if start[:1] == b"\x1b":
                 problems.append("%s is compiled Lua" % path)
