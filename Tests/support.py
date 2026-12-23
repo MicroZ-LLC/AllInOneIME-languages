@@ -84,6 +84,12 @@ def usual_entries(folder):
     write(os.path.join(folder, "withdrawn/.gitkeep"))
 
 
+def index_text(packs, generated="2026-01-02T03:04:05Z"):
+    """An index as the signing script writes it."""
+    index = {"schema": 1, "generated": generated, "packs": packs}
+    return (json.dumps(index, indent=2, sort_keys=True, ensure_ascii=False, separators=(",", " : ")) + "\n").encode("utf-8")
+
+
 def versions(**changes):
     """The text of a versions.mk that names the usual entries; changes give other values."""
     values = {"ZH_PINYIN_VERSION": "1.0.0", "ZH_PINYIN_MIN_APP": "0.6.2", "KO_HANGUL_VERSION": "1.0.0",

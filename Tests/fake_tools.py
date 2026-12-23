@@ -209,17 +209,11 @@ def swift(arguments):
         stop("fake swift: there is no real key here")
     if not os.path.exists(key_file):
         support.write(key_file, base64.b64encode(b"a test key and never another one"))
-    data = index_text(json.loads(done.stdout))
+    data = support.index_text(json.loads(done.stdout))
     public, signature = support.sign(base64.b64decode(support.read(key_file)), data)
     print("test public key: %s" % public)
     support.write(os.path.join(rest[-1], name), data)
     support.write(os.path.join(rest[-1], name + ".sig"), signature + "\n")
-
-
-def index_text(packs, generated="2026-01-02T03:04:05Z"):
-    """An index as the signing script writes it."""
-    index = {"schema": 1, "generated": generated, "packs": packs}
-    return (json.dumps(index, indent=2, sort_keys=True, ensure_ascii=False, separators=(",", " : ")) + "\n").encode("utf-8")
 
 
 if __name__ == "__main__":
