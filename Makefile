@@ -1,11 +1,13 @@
 # Builds, checks and tries the language packs. `make` alone says what there is. The values are in versions.mk; the work
 # is done by the scripts in Scripts/. Publishing is not make's: Scripts/publish.sh.
 
-.PHONY: help packs check-index lua-list
+.PHONY: help packs changes type check-index lua-list
 .NOTPARALLEL:
 
 help:
 	@echo "make packs        builds every version in versions.mk that is not published, into build/packs"
+	@echo "make changes      compares each new pack with the last published one"
+	@echo "make type         installs each new pack in the app and types with it (a Mac with Xcode)"
 	@echo "make check-index  checks the signed indexes, entries/ and every address"
 	@echo "make lua-list     lists the scripts of the pinned rime-ice as read (zh-pinyin/lua.sha256)"
 
@@ -30,6 +32,12 @@ export VERSION_NAMES $(VERSION_NAMES)
 
 packs:
 	@$(RUN) Scripts/build-packs.sh
+
+changes:
+	@$(RUN) Scripts/changes.sh
+
+type:
+	@$(RUN) Scripts/type.sh
 
 # OFFLINE=1 leaves the addresses out.
 check-index:
