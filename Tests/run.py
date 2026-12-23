@@ -7,7 +7,7 @@ import sys
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 # These take longest, so they begin first.
-FIRST = ["test_publish_goes_on.py", "test_publish_stops.py", "test_build.py", "test_pack_content.py"]
+FIRST = ["test_publish_goes_on.py", "test_publish_stops.py", "test_publish_waits.py", "test_build.py", "test_pack_content.py"]
 
 
 def run(name):

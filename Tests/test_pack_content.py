@@ -217,6 +217,51 @@ class LearnedWords(Content):
         self.schema(start + "translator: {dictionary: rime_ice, user_dict: rime_new}\n")
         self.schema(small_packs.SCHEMA + "translator:\n  dictionary: rime_ice\n  user_dict: rime_new\n")
 
+    def test_a_shuangpin_schema_with_another_dictionary_a_user_dict_or_a_db_class_is_refused(self):
+        paths = small_packs.shuangpin()
+        self.assertEqual(len(paths), 7)
+        for path in paths:
+            text = read(os.path.join(self.pack, path))
+            for old, new, said in (("  dictionary: rime_ice", "  dictionary: rime_new", "`dictionary: rime_new`"),
+                                   ("  spelling_hints: 8", "  user_dict: rime_new", "`user_dict: rime_new`"),
+                                   ("  spelling_hints: 8", "  db_class: tabledb", "`db_class: tabledb`")):
+                with self.subTest(path, said=said):
+                    changed = text.replace(old, new)
+                    self.assertNotEqual(changed, text)
+                    self.file(path, changed)
+                    result = self.check()
+                    self.refused(result, path + ": the main translator", said)
+                    self.assertEqual(len(result.err.splitlines()), 1, str(result))
+            self.file(path, text)
+        self.good(self.check())
+
+    def test_user_dict_and_db_class_are_no_fault_in_another_block_of_a_shuangpin_schema(self):
+        path, lines = "double_pinyin_flypy.schema.yaml", "  user_dict: other\n  db_class: tabledb\n"
+        text = read(os.path.join(self.pack, path))
+        before, after = "melt_eng:\n  dictionary: melt_eng\n" + lines, "cn_en:\n  dictionary: \"\"\n" + lines
+        self.file(path, text.replace("translator:\n", before + "translator:\n") + after)
+        self.good(self.check())
+        self.file(path, text.replace("translator:\n", before + "translator:\n" + lines) + after)
+        self.refused(self.check(), path + ": the main translator has a new `user_dict: other`", "`db_class: tabledb`")
+
+    def test_a_missing_shuangpin_schema_is_named_once_and_the_others_are_still_looked_at(self):
+        paths = small_packs.shuangpin()
+        self.file(paths[-1], small_packs.SHUANGPIN.replace("rime_ice ", "rime_new ") % ("x", "x"))
+        for path in paths[:-1]:
+            with self.subTest(path):
+                away = self.world.at("away")
+                os.rename(os.path.join(self.pack, path), away)
+                result = self.check()
+                os.rename(away, os.path.join(self.pack, path))
+                self.refused(result, path + " is missing", paths[-1] + ": the main translator")
+                self.assertEqual(result.all.count(path), 1, str(result))
+
+    def test_a_folder_in_the_place_of_a_shuangpin_schema_is_a_missing_file(self):
+        path = os.path.join(self.pack, "double_pinyin.schema.yaml")
+        os.remove(path)
+        os.mkdir(path)
+        self.refused(self.check(), "double_pinyin.schema.yaml is missing")
+
     def dictionaries(self, words=None, english=None):
         """A pack with other words than the last one."""
         self.last = small_packs.chinese(self.world.at("last"))

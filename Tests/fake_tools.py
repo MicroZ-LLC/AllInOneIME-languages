@@ -129,37 +129,48 @@ def gh_release_edit(state, words, given):
 
 
 def gh_pr_list(state, words, given):
-    return [{"number": pull["number"]} for pull in state["pulls"]
+    """The newest first, and also the ones of forks: gh looks only at the branch's name. A pull request of the test's state
+    that says nothing about "fork" is answered without isCrossRepository."""
+    return [dict({"number": pull["number"]}, **({"isCrossRepository": pull["fork"]}
+                                                if "fork" in pull and "isCrossRepository" in given["--json"].split(",") else {}))
+            for pull in sorted(state["pulls"], key=lambda pull: -pull["number"])
             if pull["head"] == given["--head"] and pull["state"] == given["--state"].upper()]
 
 
 def gh_pr_create(state, words, given):
-    if gh_pr_list(state, words, {"--head": given["--head"], "--state": "open"}):
+    if [pull for pull in state["pulls"] if pull["head"] == given["--head"] and pull["state"] == "OPEN" and not pull.get("fork")]:
         stop("a pull request for branch %s already exists" % given["--head"])
-    number = 40 + len(state["pulls"])
+    number = max([39] + [pull["number"] for pull in state["pulls"]]) + 1
     state["pulls"].append({"number": number, "head": given["--head"], "state": "OPEN", "title": given["--title"]})
     return "https://github.com/%s/pull/%d" % (given["--repo"], number)
 
 
+def head_of(pull):
+    return "7" * 40 if pull.get("fork") else git("rev-parse", "refs/heads/" + pull["head"]).decode().strip()
+
+
 def gh_pr_view(state, words, given):
+    """One of the state's checks after the other, the last one for ever. Each is up to three words: how the check `index` is,
+    mergeStateStatus (without it the answer has none), and how the check `pack` ended (without it `pack` still runs)."""
     pull = next(one for one in state["pulls"] if str(one["number"]) == words[0])
-    # One answer after the other, the last one for ever.
     checks = state["checks"]
-    now = checks.pop(0) if len(checks) > 1 else checks[0]
-    rollup = [] if now == "none" else [{"name": "pack", "status": "IN_PROGRESS", "conclusion": ""}, {
+    now, merge_state, pack = ((checks.pop(0) if len(checks) > 1 else checks[0]).split() + ["", ""])[:3]
+    rollup = [] if now == "none" else [{"name": "pack", "status": "COMPLETED" if pack else "IN_PROGRESS", "conclusion": pack}, {
         "name": "index", "status": "IN_PROGRESS" if now == "running" else "COMPLETED",
         "conclusion": {"green": "SUCCESS", "red": "FAILURE"}.get(now, "")}]
-    head = git("rev-parse", "refs/heads/" + pull["head"]).decode().strip()
+    head = head_of(pull)
     if state.get("stale"):
         # GitHub still shows the commit before the last push, and its check.
         state["stale"], head = state["stale"] - 1, "8" * 40
-    return {"state": pull["state"], "headRefOid": head,
-            "statusCheckRollup": rollup}
+    answer = {"state": pull["state"], "headRefOid": head, "statusCheckRollup": rollup}
+    if merge_state and "mergeStateStatus" in given["--json"].split(","):
+        answer["mergeStateStatus"] = merge_state
+    return answer
 
 
 def gh_pr_merge(state, words, given):
     pull = next(one for one in state["pulls"] if str(one["number"]) == words[0])
-    head = git("rev-parse", "refs/heads/" + pull["head"]).decode().strip()
+    head = head_of(pull)
     if pull["state"] != "OPEN" or head != given["--match-head-commit"] or not given.get("--squash"):
         stop("fake gh: not mergeable")
     made = git("commit-tree", head + "^{tree}", "-p", "refs/heads/main", "-m", pull["title"]).decode().strip()

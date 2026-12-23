@@ -68,6 +68,9 @@ class Withdraw(PublishCase):
         self.refused(self.publish("--withdraw", "c-1.0.1"), "app 0.6.7 would get no coding pack")
         self.unchanged()
 
+    def test_a_pull_request_of_a_fork_with_the_same_branch_name_is_not_taken(self):
+        self.takes_its_own_pull_request("withdraw-" + OLD, self.withdrawn, "--withdraw", OLD)
+
     def unchanged(self):
         self.assertEqual(self.entries_on_main(), self.before)
         self.assertEqual(self.world.state()["pulls"], [])

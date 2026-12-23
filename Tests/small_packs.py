@@ -17,11 +17,33 @@ melt_eng:
   dictionary: melt_eng
   user_dict: melt_eng
 """
+# A Shuangpin schema: the main translator and the block of the user's own phrases are like rime-ice's.
+SHUANGPIN = """# made up
+schema:
+  schema_id: %s
+translator:
+  dictionary: rime_ice          # the words of rime_ice.dict.yaml
+  prism: %s
+  enable_word_completion: true
+  spelling_hints: 8
+  initial_quality: 1.2
+  preedit_format:
+    - xform/a/b/
+custom_phrase:
+  dictionary: ""
+  user_dict: custom_phrase_double
+  db_class: stabledb
+"""
 
 
 def files():
     """The files of the Chinese pack 1.1.0."""
     return [line for line in read(os.path.join(ROOT, "zh-pinyin/files.txt")).splitlines() if line and line[0] != "#"]
+
+
+def shuangpin():
+    """The seven Shuangpin schemas."""
+    return [path for path in files() if path.startswith("double_pinyin")]
 
 
 def dictionary(name, words=(), imports=()):
@@ -48,6 +70,8 @@ def chinese(folder, words=None, english=None):
             text = dictionary(os.path.basename(path)[:-len(".dict.yaml")])
         elif path.endswith(".lua"):
             text = "return { name = %r }\n" % path
+        elif path in shuangpin():
+            text = SHUANGPIN % ((path[:-len(".schema.yaml")],) * 2)
         write(os.path.join(folder, path), text)
     write(os.path.join(folder, "rime_ice.schema.yaml"), SCHEMA)
     write(os.path.join(folder, "build/rime_ice.schema.yaml"), SCHEMA)

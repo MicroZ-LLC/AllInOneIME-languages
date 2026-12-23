@@ -124,7 +124,10 @@ class Packs(PublishCase):
 
     def test_a_minimum_app_for_which_the_index_would_not_be_signed_stops_it(self):
         self.built("zh-pinyin", "1.2.0", "0.7.8", BYTES)
-        self.stops(self.publish(), "would not be signed")
+        result = self.publish()
+        self.stops(result, "would not be signed")
+        self.assertEqual(result.code, 1)
+        self.assertNotIn("--approved", result.all)
 
     def test_a_release_that_holds_other_bytes_stops_it_and_keeps_them(self):
         kept = self.world.at("fake/assets", LABEL, LABEL + ".tar.xz")
@@ -176,6 +179,69 @@ class Approval(PublishCase):
                 result = self.publish(*arguments)
                 self.stops(result)
                 self.assertEqual(result.code, 2)
+
+
+class OldApps(PublishCase):
+    """A pack for apps before 0.7.9: no program has typed with it, so it waits for a yes."""
+    def run_built(self, *packs):
+        """The run built these packs and no other: (name, version, minimum app, last line of the list of changes)."""
+        for name in os.listdir(self.world.at("fake/run")):
+            os.remove(self.world.at("fake/run", name))
+        for name, version, min_app, last in packs:
+            self.built(name, version, min_app, BYTES, last=last)
+
+    def asks(self, result, *labels):
+        """It ends with 3, with nothing signed or done, and with the command that holds each of the labels once."""
+        self.stops(result)
+        self.assertEqual(result.code, 3, str(result))
+        self.assertEqual(self.world.calls("swift"), [])
+        commands = [line for line in result.out.splitlines() if line.startswith("  Scripts/publish.sh")]
+        self.assertEqual(len(commands), 1, str(result))
+        words = commands[0].split()
+        self.assertEqual(words[1::2], ["--approved"] * len(labels))
+        self.assertEqual(sorted(words[2::2]), sorted(labels))
+
+    def test_a_pack_for_an_old_app_waits_for_a_yes_and_is_then_published(self):
+        for name, version, min_app in (("zh-pinyin", "1.1.1", "0.7.7"), ("zh-pinyin", "1.1.1", "0.7.8"), ("ko-hangul", "1.0.1", "0.6.2"),
+                                       ("ko-hangul", "1.0.1", "0.7.8.5")):
+            with self.subTest(name, min_app=min_app):
+                self.new_world()
+                label = "%s-%s" % (name, version)
+                self.run_built((name, version, min_app, "words-only: yes"))
+                result = self.publish()
+                self.asks(result, label)
+                self.assertIn("Note: %s goes to apps before 0.7.9" % label, result.out)
+                self.good(self.publish("--approved", label), "Published: " + label)
+                self.published(label)
+
+    def test_only_the_pack_for_an_old_app_is_asked_about(self):
+        for min_app in ("0.7.9", "0.7.9.0", "0.7.10", "0.8.0", "0.10.0", "1.0.0"):
+            with self.subTest(min_app):
+                self.run_built(("ko-hangul", "1.0.1", min_app, "words-only: yes"), ("hi-phonetic", "1.0.1", "0.7.8", "words-only: yes"))
+                result = self.publish()
+                self.asks(result, "hi-phonetic-1.0.1")
+                self.assertNotIn("ko-hangul-1.0.1 goes to apps before", result.all)
+        self.good(self.publish("--approved", "hi-phonetic-1.0.1"))
+        self.assertEqual(sorted(self.world.state()["releases"]), ["hi-phonetic-1.0.1", "ko-hangul-1.0.1"])
+
+    def test_one_approved_answers_for_the_changes_and_for_the_old_app(self):
+        self.run_built(("zh-pinyin", "1.1.1", "0.7.7", "words-only: no"))
+        result = self.publish()
+        self.asks(result, "zh-pinyin-1.1.1")
+        self.assertIn("the list of changes", result.out)
+        self.assertIn("Note: zh-pinyin-1.1.1 goes to apps before 0.7.9", result.out)
+        self.good(self.publish("--approved", "zh-pinyin-1.1.1"))
+        self.published("zh-pinyin-1.1.1")
+
+    def test_the_command_holds_the_labels_that_were_approved_already(self):
+        self.run_built(("zh-pinyin", "1.2.0", "0.7.9", "words-only: no"), ("ko-hangul", "1.0.1", "0.6.2", "words-only: yes"),
+                       ("hi-phonetic", "1.0.1", "0.6.2", "words-only: yes"))
+        self.asks(self.publish("--approved", LABEL), LABEL, "ko-hangul-1.0.1", "hi-phonetic-1.0.1")
+        self.asks(self.publish("--approved", LABEL, "--approved", "ko-hangul-1.0.1"), LABEL, "ko-hangul-1.0.1", "hi-phonetic-1.0.1")
+
+    def test_the_command_holds_every_label_that_waits_for_whatever_reason(self):
+        self.run_built(("zh-pinyin", "1.2.0", "0.7.9", "words-only: no"), ("ko-hangul", "1.0.1", "0.6.2", "words-only: yes"))
+        self.asks(self.publish(), LABEL, "ko-hangul-1.0.1")
 
 
 class Keys(PublishCase):

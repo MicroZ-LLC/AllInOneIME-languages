@@ -101,6 +101,27 @@ class PublishCase(Case):
         values.update(more)
         return self.world.run("Scripts/publish.sh", "--test-key", self.world.at("test.key"), *arguments, **values)
 
+    def takes_its_own_pull_request(self, branch, check, *arguments):
+        """Publishes (or withdraws) with pull requests open whose branch has the same name. Those of forks stay as they are;
+        they are taken out of the state at the end, and check() looks at the rest as ever."""
+        def pull(number, fork):
+            return {"number": number, "head": branch, "state": "OPEN", "title": "pull request %d" % number, "fork": fork}
+
+        for forks, own in (([41], 40), ([39], 40), ([39, 41, 42], 40), ([41], None)):
+            with self.subTest(forks=forks, own=own):
+                self.setUp()
+                strangers = [pull(number, True) for number in forks]
+                self.world.state(pulls=strangers + ([pull(own, False)] if own else []), checks=["green"])
+                self.good(self.publish(*arguments, PUBLISH_WAIT="20"))
+                pulls = self.world.state()["pulls"]
+                self.assertEqual([one for one in pulls if one.get("fork")], strangers)
+                self.world.state(pulls=[one for one in pulls if not one.get("fork")])
+                self.assertEqual([one["number"] for one in self.world.state()["pulls"]], [own or 42])
+                for word in ("view", "merge"):
+                    self.assertEqual({call.split()[3] for call in self.world.calls("gh pr " + word)}, {str(own or 42)})
+                self.assertEqual(len(self.world.calls("gh pr create")), 0 if own else 1)
+                check()
+
     def main_has(self, path):
         """The content of a file on main at origin, or None."""
         names = self.world.git("--git-dir", self.world.origin, "ls-tree", "-r", "--name-only", "main").splitlines()
