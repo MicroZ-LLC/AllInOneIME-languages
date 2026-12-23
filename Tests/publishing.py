@@ -58,7 +58,7 @@ class PublishCase(Case):
         self.built("zh-pinyin", "1.2.0", "0.7.9", BYTES)
 
     def each(self, cases, check):
-        """Calls check(case, ...) for each of the cases, each with a new world; four at a time, because each takes a second."""
+        """Calls check(case, ...) for each of the cases, each with a new world; three at a time, because each takes a second."""
         def one(values):
             case = type(self)()
             try:
@@ -70,7 +70,7 @@ class PublishCase(Case):
             finally:
                 case.doCleanups()
 
-        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
             for values, problem in zip(cases, pool.map(one, cases)):
                 with self.subTest(values):
                     self.assertEqual(problem, "")

@@ -48,4 +48,4 @@ lua-list:
 	@$(RUN) Scripts/build-packs.sh --lua-list
 
 test:
-	@python3 -B -m unittest discover -s Tests
+	@python3 -B Tests/run.py
