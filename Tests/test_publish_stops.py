@@ -15,6 +15,13 @@ class Clone(PublishCase):
         write(self.world.at("repo/versions.mk"), versions())
         self.stops(self.publish(), "this clone has changes")
 
+    def test_a_clone_with_changes_stops_it_also_when_git_cannot_tell(self):
+        write(self.world.at("repo/new.txt"), "x")
+        write(self.world.at("fake/fail"), "2 before\n")
+        result = self.publish()
+        self.assertEqual(self.world.calls()[1], "git status --porcelain")
+        self.stops(result)
+
     def test_a_clone_that_is_ahead_of_origin_main_stops_it(self):
         ahead = self.commit
         write(self.world.at("repo/new.txt"), "x")
