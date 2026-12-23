@@ -39,7 +39,8 @@ data only, never code. They are AllInOneIME's own, kept in the repository
   Chinese pack brings rime-ice's Lua scripts, in its `lua/` folder. They run inside the input method, in Rime. The engines
   (Rime, Hangul composition, Hindi transliteration) ship inside the app. The app refuses an archive with links, programs
   or compiled Lua in it, and scripts anywhere else.
-- AllInOneIME 0.7.7 and later update the Chinese pack by themselves, unless "Check for updates automatically" is off.
+- AllInOneIME 0.7.7 and later update the Chinese pack by themselves, 0.7.9 and later the Korean and Hindi packs too, unless
+  "Check for updates automatically" is off.
 - These keys are separate from the [plugin library](https://github.com/MicroZ-LLC/AllInOneIME-plugins)'s.
 
 ## How a pack is made
@@ -93,7 +94,8 @@ publish a higher number, with the old pins if need be.
 
 - Chinese: the app updates it by itself, unless "Check for updates automatically" is off. New versions after 1.1.x go to app
   0.7.9 and later; older apps keep the newest version made for them.
-- Korean, Hindi and the coding languages: a click in Settings.
+- Korean and Hindi: app 0.7.9 and later update them by themselves in the same way; in older apps it is a click in Settings.
+- The coding languages: a click in Settings.
 
 ## Licenses
 
@@ -123,7 +125,7 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 - `packs.json` 列出所有语言包版本：压缩包的地址（本仓库的 Release 附件）、SHA-256、大小、能用它的最低 App 版本，地址是 https://languages.allinoneime.com/packs.json 。
 - `packs.json.sig` 是它的 Ed25519 签名。App 内置公钥，签名对了才读 `packs.json`，解压前再核对压缩包的大小和 SHA-256。
 - 语言包里是数据（方案、词库、预编译的表、许可证）。只有一个包带脚本：中文包从 1.1.0 起带雾凇拼音的 Lua 脚本，放在 `lua/` 文件夹里，在输入法内由 Rime 运行。引擎（Rime、韩文组字、印地语转写）都在 App 里。压缩包里有链接、程序或编译过的 Lua，或者别处有脚本的，App 一律拒绝。
-- AllInOneIME 0.7.7 以上会自己更新中文包，除非关掉了「自动检查更新」。
+- AllInOneIME 0.7.7 以上会自己更新中文包，0.7.9 以上也会自己更新韩语包和印地语包，除非关掉了「自动检查更新」。
 - 签名密钥和[插件库](https://github.com/MicroZ-LLC/AllInOneIME-plugins)的是分开的。
 - 每个语言包保留自己的许可证：`zh-pinyin` 的压缩包里带着雾凇拼音的 `LICENSE`（GPL-3.0），以及 rime-quick 和 rime-cangjie 的许可证；`ko-hangul` 和 `hi-phonetic` 是 AllInOneIME 自己的数据，放在 AllInOneIME-Core 仓库里（`LanguagePacks/`），许可证和 App 相同（FSL-1.1-ALv2）。中文包里有什么、是谁的，见 [`NOTICES.md`](NOTICES.md)。
 - 本仓库用 GPL-3.0，但 `Scripts/make-language-pack.sh` 和 `Scripts/build-packs-index.swift` 来自 App，保留 App 的许可证（FSL-1.1-ALv2）。
@@ -165,4 +167,5 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 ### 谁会得到新的语言包
 
 - 中文：App 自己更新，除非关掉了「自动检查更新」。1.1.x 之后的新版本给 0.7.9 及以上的 App；更早的 App 保留适合它们的最新版本。
-- 韩语、印地语和编程语言：在设置里点一下。
+- 韩语和印地语：0.7.9 以上的 App 同样会自己更新；更早的 App 在设置里点一下。
+- 编程语言：在设置里点一下。
