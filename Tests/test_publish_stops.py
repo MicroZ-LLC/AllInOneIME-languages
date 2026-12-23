@@ -87,10 +87,10 @@ class Packs(PublishCase):
         self.stops(self.publish(), LABEL)
 
     def test_a_missing_archive_or_list_of_changes_stops_it(self):
-        for file in (LABEL + ".tar.xz", LABEL + ".changes.txt"):
+        for file, said in ((LABEL + ".tar.xz", "no archive for "), (LABEL + ".changes.txt", "no list of changes for ")):
             with self.subTest(file):
                 os.rename(self.world.at("fake/run", file), self.world.at("away"))
-                self.stops(self.publish(), LABEL)
+                self.stops(self.publish(), said + LABEL)
                 os.rename(self.world.at("away"), self.world.at("fake/run", file))
 
     def test_a_number_that_was_used_before_stops_it(self):

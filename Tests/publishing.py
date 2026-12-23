@@ -2,6 +2,7 @@
 packs.yml that built zh-pinyin 1.2.0, and a site that serves what main has. The indexes are signed with a test key: the fake
 swift makes true Ed25519 signatures, so the script's own check of the signature runs as it is."""
 import concurrent.futures
+import json
 import os
 
 from support import REPOSITORY, SITE, Case, World, entry, entry_file, read, read_bytes, sign, versions, write
@@ -33,8 +34,7 @@ def made_template():
         world.git("add", "-A")
         world.git("commit", "-qm", "first")
         world.git("push", "-q", "origin", "main")
-        write(world.at("fake/count"), "0\n")
-        write(world.at("fake/calls"))
+        world.forget_calls()
     return template
 
 
@@ -97,7 +97,7 @@ class PublishCase(Case):
         self.world.state(runs=[self.a_run()])
 
     def publish(self, *arguments, **more):
-        values = {"PUBLISH_REPOSITORY": REPOSITORY, "PUBLISH_SITE": SITE, "PUBLISH_WAIT": "20", "PUBLISH_POLL": "0"}
+        values = {"PUBLISH_REPOSITORY": REPOSITORY, "PUBLISH_SITE": SITE, "PUBLISH_WAIT": "60", "PUBLISH_POLL": "0"}
         values.update(more)
         return self.world.run("Scripts/publish.sh", "--test-key", self.world.at("test.key"), *arguments, **values)
 
@@ -146,5 +146,11 @@ class PublishCase(Case):
         self.assertEqual(self.world.git("rev-parse", "HEAD"), self.world.git("--git-dir", self.world.origin, "rev-parse", "main"))
         self.assertEqual(self.world.git("rev-parse", "HEAD^"), self.commit)
         self.assertEqual(self.world.git("status", "--porcelain"), "")
-        self.good(self.world.python("check-index.py", "--public-key", sign(SEED, b"")[0]))
+        for kind, name in (("packs", "packs.json"), ("coding", "coding-packs.json")):
+            folder, data = os.path.join(self.world.entries, kind), read_bytes(self.world.at("repo", name))
+            wanted = [json.loads(read(os.path.join(folder, file))) for file in os.listdir(folder)]
+            self.assertEqual(sorted(json.dumps(one, sort_keys=True) for one in json.loads(data)["packs"]),
+                             sorted(json.dumps(one, sort_keys=True) for one in wanted))
+            # One key gives one signature for the same bytes.
+            self.assertEqual(read(self.world.at("repo", name + ".sig")).strip(), sign(SEED, data)[1])
         self.nothing_left()

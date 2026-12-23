@@ -59,6 +59,18 @@ class Publishes(PublishCase):
         self.good(self.publish())
         self.published()
 
+    def test_a_pull_request_that_would_change_another_file_is_not_pushed(self):
+        write(self.world.at("fake/stray-file"))
+        self.refused(self.publish(), "would change more than entries/ and the indexes")
+        self.assertEqual(self.world.state()["pulls"], [])
+        self.assertEqual([call for call in self.world.calls() if " push " in call], [])
+
+    def test_the_check_of_an_older_commit_of_the_pull_request_does_not_count(self):
+        self.world.state(checks=["green"], stale=2)
+        self.good(self.publish())
+        self.assertEqual(len(self.world.calls("gh pr view")), 3)
+        self.published()
+
     def test_a_red_check_of_the_pull_request_stops_it_and_a_green_one_later_ends_well(self):
         self.world.state(checks=["running", "red"])
         self.refused(self.publish(), "failed", "Nothing was merged")
@@ -85,7 +97,7 @@ def one_failure(case, at, when, call):
     write(case.world.at("fake/fail"), "%d %s\n" % (at, when))
     first = case.publish()
     case.assertNotIn("Traceback", first.all)
-    case.assertGreaterEqual(int(read(case.world.at("fake/count"))), at)
+    case.assertGreaterEqual(len(read(case.world.at("fake/count"))), at)
     if when == "before" and any(word in call for word in NEEDED):
         case.refused(first, "✗")
         case.assertNotIn("MERGED", [one["state"] for one in case.world.state()["pulls"]])
@@ -128,6 +140,7 @@ class Served(PublishCase):
 
     def test_a_site_that_never_serves_the_index_ends_it_with_an_error_that_says_what_to_do(self):
         write(self.world.at("fake/late"), "1000000")
+        self.world.state(checks=["green"])
         self.refused(self.publish(PUBLISH_WAIT="1"), "still serves other bytes", "packs.json", "start this script again")
         self.published()
         self.refused(self.publish(PUBLISH_WAIT="1"), "still serves other bytes")

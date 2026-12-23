@@ -121,6 +121,12 @@ class MakeChanges(Case):
         self.good(self.world.run("make", "changes"), "ko-hangul 1.0.1 compared with 1.0.0", "cn_dicts/x: 1 lines added, 1 gone")
         self.assertEqual(self.report("ko-hangul-1.0.1")[-1], "words-only: yes")
 
+    def test_a_repair_of_an_older_version_is_compared_with_the_version_before_it_and_not_with_the_newest(self):
+        for version in ("1.0.10", "1.1.0"):
+            entry_file(os.path.join(self.build, "entries"), entry("ko-hangul", version, "0.7.9"))
+        self.built("ko-hangul", "1.0.9", "0.6.2")
+        self.good(self.world.run("make", "changes"), "ko-hangul 1.0.9 compared with 1.0.0")
+
     def test_a_pack_with_another_minimum_app_than_the_last_one_is_no(self):
         self.built("ko-hangul", "1.0.1", "0.7.9")
         self.good(self.world.run("make", "changes"))

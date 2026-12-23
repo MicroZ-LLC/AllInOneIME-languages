@@ -4,7 +4,8 @@ import unittest
 from publishing import PublishCase, tearDownModule
 from support import entry, entry_file, versions, write
 
-OLD, CHANGING = "zh-pinyin-1.1.0", (" push ", "gh pr create", "gh pr view", "gh pr merge", " merge ", "swift ")
+# The calls that change something; that each call of all may fail is shown in test_publish_goes_on.py.
+OLD, CHANGING = "zh-pinyin-1.1.0", (" push ", "gh pr create", "gh pr merge", " merge ")
 
 
 def one_failure(case, at, when, _):
@@ -31,8 +32,7 @@ class Withdraw(PublishCase):
         self.world.state(releases=self.releases, runs=[])
         self.before = self.entries_on_main()
         self.text = self.main_has("entries/packs/%s.json" % OLD)
-        write(self.world.at("fake/calls"))
-        write(self.world.at("fake/count"), "0\n")
+        self.world.forget_calls()
 
     def withdrawn(self):
         self.assertEqual(self.entries_on_main(), sorted([one for one in self.before if one != "packs/" + OLD] + ["withdrawn/" + OLD]))
@@ -89,7 +89,7 @@ class Withdraw(PublishCase):
         self.good(self.publish("--withdraw", OLD))
         cases = [(at, when, call.replace(self.world.path, "")) for at, call in enumerate(self.world.calls(), 1)
                  if any(word in call for word in CHANGING) for when in ("before", "after")]
-        self.assertGreater(len(cases), 10)
+        self.assertGreater(len(cases), 8)
         self.each(cases, one_failure)
 
 

@@ -82,7 +82,7 @@ class Upstream(Case):
     def test_gh_that_fails_opens_no_issue_and_is_red(self):
         for call in ("1", "2", "3"):
             with self.subTest(call=call):
-                write(self.world.at("fake/count"), "0\n")
+                self.world.forget_calls()
                 write(self.world.at("fake/fail"), call + " before\n")
                 self.refused(self.look(NEWER))
                 self.assertEqual(self.titles(), [])

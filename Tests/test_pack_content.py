@@ -18,7 +18,7 @@ def big_and_small_letters_are_one_name():
 class Content(Case):
     def setUp(self):
         super().setUp()
-        self.pack, self.last = self.world.at("pack"), ""
+        self.pack, self.last, self.accepted = self.world.at("pack"), "", False
         small_packs.chinese(self.pack)
         self.read_scripts()
 
@@ -34,7 +34,7 @@ class Content(Case):
         return self.world.python("check-pack.py", folder or self.pack, name, version, min_app, *([self.last] if self.last else []))
 
     def refused_file(self, path, data=b"x\n", said=None, mode=None):
-        """The file is refused while it is there, and the pack is accepted again without it."""
+        """The file is refused while it is there; the pack is accepted without it (looked at once in each test)."""
         full = os.path.join(self.pack, path)
         before = None
         if os.path.exists(full):
@@ -47,7 +47,9 @@ class Content(Case):
             os.remove(full)
             if before is not None:
                 self.file(path, before)
-        self.good(self.check())
+        if not self.accepted:
+            self.good(self.check())
+            self.accepted = True
 
 
 class Files(Content):

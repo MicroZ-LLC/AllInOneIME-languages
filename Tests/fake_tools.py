@@ -51,14 +51,15 @@ def options(arguments, plain=("--squash",)):
 
 def gh(arguments):
     with open(STATE, encoding="utf-8") as file:
-        state = json.load(file)
+        before = file.read()
+    state = json.loads(before)
     words, given = options(arguments)
     if words[0] == "api":
         answer = gh_api(state, words[1], given)
     else:
         answer = globals()["gh_%s_%s" % (words[0], words[1])](state, words[2:], given)
-    with open(STATE, "w", encoding="utf-8") as file:
-        json.dump(state, file)
+    if json.dumps(state) != before:
+        plain.write(STATE, json.dumps(state))
     if answer is not None:
         print(answer if isinstance(answer, str) else json.dumps(answer))
 
@@ -148,7 +149,11 @@ def gh_pr_view(state, words, given):
     rollup = [] if now == "none" else [{"name": "pack", "status": "IN_PROGRESS", "conclusion": ""}, {
         "name": "index", "status": "IN_PROGRESS" if now == "running" else "COMPLETED",
         "conclusion": {"green": "SUCCESS", "red": "FAILURE"}.get(now, "")}]
-    return {"state": pull["state"], "headRefOid": git("rev-parse", "refs/heads/" + pull["head"]).decode().strip(),
+    head = git("rev-parse", "refs/heads/" + pull["head"]).decode().strip()
+    if state.get("stale"):
+        # GitHub still shows the commit before the last push, and its check.
+        state["stale"], head = state["stale"] - 1, "8" * 40
+    return {"state": pull["state"], "headRefOid": head,
             "statusCheckRollup": rollup}
 
 
@@ -216,10 +221,12 @@ def swift(arguments):
     public, signature = plain.sign(base64.b64decode(plain.read(key_file)), data)
     if os.path.exists(os.path.join(FAKE, "bad-signature")):
         signature = plain.sign(base64.b64decode(plain.read(key_file)), data + b"other")[1]
+    if os.path.exists(os.path.join(FAKE, "stray-file")):
+        plain.write(os.path.join(rest[-1], "Scripts/stray.sh"), "x")
     print("test public key: %s" % public)
     plain.write(os.path.join(rest[-1], name), data)
     plain.write(os.path.join(rest[-1], name + ".sig"), signature + "\n")
 
 
-if __name__ == "__main__":
-    {"gh": gh, "curl": curl, "swift": swift}[sys.argv[1]](sys.argv[2:])
+def main(arguments):
+    {"gh": gh, "curl": curl, "swift": swift}[arguments[0]](arguments[1:])

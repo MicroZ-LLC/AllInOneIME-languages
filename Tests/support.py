@@ -1,7 +1,9 @@
 """What the tests share: a small world in a temporary folder for each test, with a copy of the scripts, made-up entries,
 and stand-ins for gh, curl, swift and git in front of PATH (fake_tools.py). Nothing here reaches the network, the real
 repository, the user's settings or a key."""
+import atexit
 import base64
+import compileall
 import json
 import os
 import shutil
@@ -21,12 +23,12 @@ REAL_GIT = shutil.which("git")
 # it does anything, or "after" it did it), and else passes the call on.
 GATE = """#!/bin/sh
 tool=${0##*/}
-read -r n < "$FAKE/count"; n=$((n + 1)); echo "$n" > "$FAKE/count"
+printf x >> "$FAKE/count"; read -r n < "$FAKE/count" || true; n=${#n}
 printf '%s\\n' "$tool $*" >> "$FAKE/calls"
 at="" when=""
 [ ! -f "$FAKE/fail" ] || read -r at when < "$FAKE/fail"
 [ "$at$when" != "${n}before" ] || exit 1
-if [ "$tool" != git ]; then "$REAL_PYTHON" -BSEs "$TESTS/fake_tools.py" "$tool" "$@"
+if [ "$tool" != git ]; then "$REAL_PYTHON" -SEs -c "$START" "$TOOLS" "$tool" "$@"
 elif [ -f "$FAKE/origin" ] && [ "$*" = "remote get-url origin" ]; then cat "$FAKE/origin"
 else "$REAL_GIT" "$@"; fi
 code=$?
@@ -71,6 +73,23 @@ def versions(**changes):
     return "# made up\n" + "".join("%s := %s\n" % pair for pair in values.items())
 
 
+# Starts a stand-in from the compiled copy in $TOOLS.
+START = "import sys; sys.path.insert(0, sys.argv.pop(1)); import fake_tools; fake_tools.main(sys.argv[1:])"
+tools = ""
+
+
+def tools_folder():
+    """The stand-ins, compiled once for all tests of this process, because they start many hundred times."""
+    global tools
+    if not tools:
+        tools = tempfile.mkdtemp(prefix="packs-tools-", dir=fast_folder())
+        atexit.register(shutil.rmtree, tools, True)
+        for name in ("plain.py", "fake_tools.py"):
+            shutil.copy(os.path.join(TESTS, name), tools)
+        compileall.compile_dir(tools, quiet=1)
+    return tools
+
+
 class Result:
     def __init__(self, done):
         self.code = done.returncode
@@ -82,9 +101,18 @@ class Result:
         return "exit %d\n--- out\n%s\n--- err\n%s" % (self.code, self.out, self.err)
 
 
+def fast_folder():
+    """A folder in memory on Linux (hundreds of tiny files wait long for a busy disk), or None for the usual one."""
+    folder = "/dev/shm"
+    if os.environ.get("TMPDIR") or not sys.platform.startswith("linux") or not os.access(folder, os.W_OK | os.X_OK):
+        return None
+    disk = os.statvfs(folder)
+    return folder if disk.f_bavail * disk.f_frsize > 200 << 20 and not disk.f_flag & os.ST_NOEXEC else None
+
+
 class World:
     def __init__(self, template=None):
-        self.path = os.path.realpath(tempfile.mkdtemp(prefix="packs-test-"))
+        self.path = os.path.realpath(tempfile.mkdtemp(prefix="packs-test-", dir=fast_folder()))
         self.repo, self.fake = self.at("repo"), self.at("fake")
         self.entries, self.origin = self.at("repo/entries"), self.at("origin.git")
         if template:
@@ -99,8 +127,7 @@ class World:
             write(self.at("fake/bin", tool), GATE, 0o755)
         # The scripts run with the python that runs the tests, and without the packages of this machine.
         write(self.at("fake/bin/python3"), '#!/bin/sh\nexec "$REAL_PYTHON" -SEs "$@"\n', 0o755)
-        write(self.at("fake/count"), "0\n")
-        write(self.at("fake/calls"))
+        self.forget_calls()
         shutil.copytree(os.path.join(ROOT, "Scripts"), self.at("repo/Scripts"), ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(os.path.join(ROOT, "zh-pinyin"), self.at("repo/zh-pinyin"))
         for name in ("Makefile", ".gitignore"):
@@ -117,7 +144,7 @@ class World:
     def run(self, *command, **more):
         """Runs a command in the repository's copy with a clean environment; more are values for it."""
         values = {"PATH": self.at("fake/bin") + ":/usr/bin:/bin:/usr/sbin:/sbin", "HOME": self.at("home"),
-                  "TMPDIR": self.at("tmp"), "FAKE": self.fake, "TESTS": TESTS, "ORIGIN": self.origin,
+                  "TMPDIR": self.at("tmp"), "FAKE": self.fake, "TOOLS": tools_folder(), "START": START, "ORIGIN": self.origin,
                   "REAL_GIT": REAL_GIT, "REAL_PYTHON": sys.executable,
                   "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
                   "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
@@ -139,6 +166,11 @@ class World:
 
     def calls(self, start=""):
         return [line for line in read(self.at("fake/calls")).splitlines() if line.startswith(start)]
+
+    def forget_calls(self):
+        """The next call is number 1."""
+        write(self.at("fake/count"))
+        write(self.at("fake/calls"))
 
     def web(self, **pages):
         """What the fake curl answers with: address (as "url") to bytes."""
