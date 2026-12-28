@@ -1,5 +1,5 @@
 {
-  "generated" : "2026-12-23T09:02:54Z",
+  "generated" : "2026-12-28T08:25:05Z",
   "packs" : [
     {
       "id" : "hi-phonetic",
@@ -8,7 +8,7 @@
       "sha256" : "0f6391687f19ee50a221db287f8f6c280ac532f2da30558f85c175d59ebf785e",
       "size" : 1828,
       "upstream" : "AllInOneIME",
-      "url" : "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/hi-phonetic-1.0.0/hi-phonetic-1.0.0.tar.xz",
+      "url" : "https://allinoneime.com/download/hi-phonetic-1.0.0.tar.xz",
       "version" : "1.0.0"
     },
     {
@@ -18,7 +18,7 @@
       "sha256" : "550ccadea23ef8e934cd6c3c936382db8fd82d4d4fcf953671192c226daf3656",
       "size" : 740,
       "upstream" : "AllInOneIME",
-      "url" : "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/ko-hangul-1.0.0/ko-hangul-1.0.0.tar.xz",
+      "url" : "https://allinoneime.com/download/ko-hangul-1.0.0.tar.xz",
       "version" : "1.0.0"
     },
     {
@@ -28,7 +28,7 @@
       "sha256" : "ef44ed9f1b007d2a3c87dfabbace07d1401c1b1f93e878856d8c0148ac358e67",
       "size" : 34978864,
       "upstream" : "rime-ice 2026.06.30",
-      "url" : "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/zh-pinyin-1.1.0/zh-pinyin-1.1.0.tar.xz",
+      "url" : "https://allinoneime.com/download/zh-pinyin-1.1.0.tar.xz",
       "version" : "1.1.0"
     },
     {
