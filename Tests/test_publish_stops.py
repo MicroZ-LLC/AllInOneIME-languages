@@ -4,7 +4,7 @@ import os
 import unittest
 
 from publishing import BYTES, LABEL, REAL, PublishCase, tearDownModule
-from support import RELEASES, entry, entry_file, versions, write
+from support import DOWNLOADS, entry, entry_file, versions, write
 
 
 class Clone(PublishCase):
@@ -111,16 +111,16 @@ class Packs(PublishCase):
         self.stops(self.publish(), "ko-hangul-1.0.1", "never used again")
 
     def test_an_address_that_is_not_of_its_release_stops_it(self):
-        for url in (RELEASES + "zh-pinyin-1.1.0/zh-pinyin-1.2.0.tar.xz", RELEASES + LABEL + "/zh-pinyin-1.1.0.tar.xz",
-                    "https://evil.example/zh-pinyin-1.2.0.tar.xz", RELEASES + "coding-" + LABEL + "/zh-pinyin-1.2.0.tar.xz"):
+        for url in (DOWNLOADS + "zh-pinyin-1.1.0.tar.xz", DOWNLOADS + LABEL + "/zh-pinyin-1.2.0.tar.xz",
+                    "https://evil.example/zh-pinyin-1.2.0.tar.xz", DOWNLOADS + "coding-zh-pinyin-1.2.0.tar.xz"):
             with self.subTest(url):
                 self.built("zh-pinyin", "1.2.0", "0.7.9", BYTES, url=url)
                 self.stops(self.publish(), LABEL, "address")
 
-    def test_an_address_in_another_repository_stops_the_real_way(self):
+    def test_an_address_on_another_site_stops_the_real_way(self):
         """The real repository only by name: origin's address is made up by the fake git, and nothing real is reached."""
         write(self.world.at("fake/origin"), REAL + "\n")
-        self.stops(self.world.run("Scripts/publish.sh"), LABEL, "not of this repository")
+        self.stops(self.world.run("Scripts/publish.sh"), LABEL, "is not on https://allinoneime.com/download")
 
     def test_a_minimum_app_for_which_the_index_would_not_be_signed_stops_it(self):
         self.built("zh-pinyin", "1.2.0", "0.7.8", BYTES)

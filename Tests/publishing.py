@@ -80,8 +80,9 @@ class PublishCase(Case):
                      "conclusion": "success"}, **changes)
 
     def built(self, name, version, min_app, data, last="words-only: yes", coding=False, **changes):
-        """What the run built: the archive, its entry and its list of changes."""
+        """What the run built: the archive, its entry and its list of changes. The site has the archive already."""
         made = entry(name, version, min_app, coding, data, **changes)
+        self.world.web(**{made["url"]: data})
         archive = self.world.at("fake/run", "%s-%s.%s" % (name, version, "json" if coding else "tar.xz"))
         write(archive, data)
         os.rename(entry_file(self.world.at("made"), made), archive + ".entry")

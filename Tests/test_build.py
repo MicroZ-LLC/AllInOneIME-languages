@@ -118,14 +118,13 @@ class Build(CoreCase):
 
     def test_the_entry_of_a_built_pack_has_its_size_checksum_and_address(self):
         self.good(self.make(CODING_C_VERSION="1.0.2", KO_HANGUL_VERSION="1.0.1", KO_HANGUL_MIN_APP="0.7.9"))
-        real = "https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download/"
-        for file, tag, min_app in (("ko-hangul-1.0.1.tar.xz", "ko-hangul-1.0.1", "0.7.9"), ("c-1.0.2.json", "coding-c-1.0.2", "0.6.7")):
+        for file, min_app in (("ko-hangul-1.0.1.tar.xz", "0.7.9"), ("c-1.0.2.json", "0.6.7")):
             with self.subTest(file):
                 path = self.world.at("repo/build/packs", file)
                 made = json.loads(read(path + ".entry"))
                 data = read_bytes(path)
                 self.assertEqual((made["size"], made["sha256"]), (len(data), sha256(data)))
-                self.assertEqual((made["url"], made["minAppVersion"]), ("%s%s/%s" % (real, tag, file), min_app))
+                self.assertEqual((made["url"], made["minAppVersion"]), ("https://allinoneime.com/download/" + file, min_app))
 
     def test_a_minimum_app_that_the_index_would_refuse_stops_before_anything_is_downloaded(self):
         self.refused(self.make(KO_HANGUL_VERSION="1.2.0"), "the index would not be signed")
