@@ -16,7 +16,7 @@ from plain import REPOSITORY, SITE, index_text, read, read_bytes, sha256, sign, 
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TESTS)
-RELEASES = "https://github.com/%s/releases/download/" % REPOSITORY
+DOWNLOADS = "https://site.example/download/"
 REAL_GIT = shutil.which("git")
 
 # Every tool in front of PATH is this script: it counts and writes down the call, fails once if it is told to ("before"
@@ -37,11 +37,11 @@ exit $code
 """
 
 
-def entry(name, version, min_app, coding=False, data=b"", releases=RELEASES, **changes):
+def entry(name, version, min_app, coding=False, data=b"", downloads=DOWNLOADS, **changes):
     """A made-up entry; changes replace a key, or take it out if the value is None."""
     file = "%s-%s.%s" % (name, version, "json" if coding else "tar.xz")
     made = {"minAppVersion": min_app, "sha256": sha256(data), "size": len(data) or 1, "version": version,
-            "url": "%s%s%s-%s/%s" % (releases, "coding-" if coding else "", name, version, file)}
+            "url": downloads + file}
     made.update({"language": name, "title": name.upper()} if coding else {"id": name, "installedSize": 9, "upstream": "test"})
     made.update(changes)
     return {key: value for key, value in made.items() if value is not None}

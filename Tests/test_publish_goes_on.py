@@ -3,7 +3,7 @@ import os
 import unittest
 
 from publishing import BYTES, INDEX_FILES, LABEL, PublishCase, tearDownModule
-from support import read, versions, write
+from support import DOWNLOADS, read, versions, write
 
 # The calls that change something at GitHub, at origin or in the clone: these also fail right after they did their work.
 CHANGING = ("gh release create", "gh release upload", "gh release edit", "gh pr create", "gh pr merge", " push ", " commit ",
@@ -20,7 +20,8 @@ class Publishes(PublishCase):
         self.good(self.publish())
         calls = self.world.calls()
         places = [next(at for at, call in enumerate(calls) if word in call) for word in (
-            "gh release create", "gh release download", "swift ", " push ", "gh pr create", "gh pr view", "gh pr merge", "curl ")]
+            "gh release create", "gh release download", "curl -fsSL ", "swift ", " push ", "gh pr create", "gh pr view", "gh pr merge",
+            "curl -fsS ")]
         self.assertEqual(places, sorted(places))
 
     def test_an_input_language_and_a_coding_language_are_published_in_one_pull_request(self):
@@ -46,6 +47,24 @@ class Publishes(PublishCase):
             with self.subTest(draft=draft):
                 self.new_world()
                 self.world.state(releases={LABEL: {"draft": draft, "assets": []}})
+                self.good(self.publish())
+                self.published()
+
+    def test_a_pack_that_the_site_does_not_serve_yet_is_not_signed(self):
+        url = DOWNLOADS + LABEL + ".tar.xz"
+        for page, said in ((None, "does not answer with the pack"), (b"other bytes", "answers with other bytes")):
+            with self.subTest(said):
+                self.new_world()
+                if page is None:
+                    os.remove(self.world.at("fake/web.json"))
+                else:
+                    self.world.web(**{url: page})
+                self.refused(self.publish(), said, "Nothing was signed", "start again")
+                self.assertEqual(self.world.calls("swift"), [])
+                self.assertEqual(self.world.state()["pulls"], [])
+                self.assertEqual(self.world.git("--git-dir", self.world.origin, "rev-parse", "main"), self.commit)
+                self.nothing_left()
+                self.world.web(**{url: BYTES})
                 self.good(self.publish())
                 self.published()
 
@@ -90,7 +109,7 @@ class Publishes(PublishCase):
 
 
 # Without these there is nothing to publish: a failure of one must end the script with an error, before anything is merged.
-NEEDED = ("gh release create", "gh release download", "gh pr create", "gh pr merge", " push -q --force", "swift ")
+NEEDED = ("gh release create", "gh release download", "gh pr create", "gh pr merge", " push -q --force", "swift ", "curl -fsSL ")
 
 
 def one_failure(case, at, when, call):

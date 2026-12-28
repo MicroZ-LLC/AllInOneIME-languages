@@ -12,6 +12,7 @@ set -euo pipefail
 
 REAL_REPOSITORY=MicroZ-LLC/AllInOneIME-languages
 REAL_SITE=https://languages.allinoneime.com
+REAL_DOWNLOADS=https://allinoneime.com/download
 INDEX_FILES="packs.json packs.json.sig coding-packs.json coding-packs.json.sig"
 # The python that reads gh's answers.
 PICK_RUN="
@@ -122,9 +123,9 @@ read_pack() { # ENTRY_FILE
     [ "$found" = "$sha" ] && [ "$(($(wc -c < "$archive")))" = "$size" ] ||
         fail "$label: the archive's SHA-256 is $found, but its entry says $sha"
     case $url in
-        "https://github.com/$repository/releases/download/$tag/$(basename "$archive")") ;;
-        */releases/download/"$tag/$(basename "$archive")") [ -n "$test_key" ] || fail "$label: the address $url is not of this repository" ;;
-        *) fail "$label: the address $url is not the one of its release" ;;
+        "$REAL_DOWNLOADS/$(basename "$archive")") ;;
+        */download/"$(basename "$archive")") [ -n "$test_key" ] || fail "$label: the address $url is not on $REAL_DOWNLOADS" ;;
+        *) fail "$label: the address $url is not the one of its download" ;;
     esac
 }
 
@@ -154,6 +155,18 @@ release() {
     cmp -s "$archive" "$work/back/$file" ||
         fail "the release $tag holds other bytes than run $run built. Nothing was replaced. Look at it, then raise the version"
     [ "$state" != draft ] || gh release edit "$tag" -R "$repository" --draft=false || fail "the draft $tag was not published"
+}
+
+# The users download from the site, not from the release: it must serve the same bytes before an index names them.
+on_site() {
+    local file
+    file=$(basename "$archive")
+    step "Download $url"
+    rm -rf "$work/served" && mkdir "$work/served"
+    curl -fsSL --retry 3 --max-time 900 --max-filesize "$size" -o "$work/served/$file" "$url" ||
+        fail "$url does not answer with the pack. Nothing was signed. Put $file from the release $tag on the site (README.md, \"Publish\"), then start again"
+    cmp -s "$archive" "$work/served/$file" ||
+        fail "$url answers with other bytes than run $run built. Nothing was signed. Correct the file on the site, then start again"
 }
 
 sign() { # KIND
@@ -315,6 +328,7 @@ publish() { # APPROVED_LABELS (one text, with a space before and after each)
         exit 3
     fi
     for entry in "$work"/run/*.entry; do read_pack "$entry"; release; done
+    for entry in "$work"/run/*.entry; do read_pack "$entry"; on_site; done
     # shellcheck disable=SC2086 # one word each
     publish_index "Publish$(echo "$labels" | sed 's/ /, /g; s/^,//')" "publish$(echo "$labels" | tr ' +#' '---')" $kinds
     wait_served

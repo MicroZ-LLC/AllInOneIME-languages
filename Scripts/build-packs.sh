@@ -10,7 +10,7 @@ export TZ=UTC LC_ALL=C
     { echo "error: run it with make (make packs, make lua-list)" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
-releases=https://github.com/MicroZ-LLC/AllInOneIME-languages/releases/download
+downloads_site=https://allinoneime.com/download
 core_url=${CORE_REPOSITORY:-https://github.com/MicroZ-LLC/AllInOneIME-Core}
 packs=$BUILD/packs work=$BUILD/work
 
@@ -105,7 +105,7 @@ build_coding() { # LANGUAGE VERSION MIN_APP
     chmod 644 "$out"
     sha=$(shasum -a 256 "$out" | cut -d' ' -f1)
     printf '{\n  "language": "%s",\n  "minAppVersion": "%s",\n  "sha256": "%s",\n  "size": %s,\n  "title": "%s",\n  "url": "%s",\n  "version": "%s"\n}\n' \
-        "$name" "$min_app" "$sha" "$(($(wc -c < "$out")))" "$title" "$releases/coding-$name-$version/$name-$version.json" "$version" > "$out.entry"
+        "$name" "$min_app" "$sha" "$(($(wc -c < "$out")))" "$title" "$downloads_site/$name-$version.json" "$version" > "$out.entry"
     echo "Built $out, sha256 $sha"
 }
 
@@ -172,5 +172,5 @@ for name in $wanted; do
     "$here/last-pack.sh" "$name" "$version" "$BUILD/entries" "$DOWNLOADS" "$last" >/dev/null
     [ -d "$last" ] || last=""
     "$here/make-language-pack.sh" "$data" "$name" "$version" "$min_app" "$upstream" \
-        "$releases/$name-$version/$name-$version.tar.xz" "$packs/$name-$version.tar.xz" ${last:+"$last"}
+        "$downloads_site/$name-$version.tar.xz" "$packs/$name-$version.tar.xz" ${last:+"$last"}
 done

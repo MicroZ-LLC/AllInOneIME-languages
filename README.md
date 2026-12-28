@@ -31,8 +31,9 @@ data only, never code. They are AllInOneIME's own, kept in the repository
 
 ## How it works
 
-- `packs.json` lists every pack version on offer: its archive's URL (a release asset of this repository), SHA-256,
-  size, and the oldest app version that can use it. It is served at https://languages.allinoneime.com/packs.json.
+- `packs.json` lists every pack version on offer: its archive's URL (on allinoneime.com, as mainland China cannot reach
+  GitHub; the same file is a release asset of this repository, and `zh-pinyin` 1.0.0 is only there), SHA-256, size, and the
+  oldest app version that can use it. It is served at https://languages.allinoneime.com/packs.json.
 - `packs.json.sig` is its Ed25519 signature. The app has the public key built in and reads `packs.json` only when the
   signature checks out; it then checks the archive's size and SHA-256 before unpacking it.
 - A pack holds data (schemas, dictionaries, prebuilt tables, its license). One pack holds scripts too: since 1.1.0 the
@@ -75,10 +76,14 @@ After the merge, wait for the run of `packs` on `main`. Then, on the owner's Mac
 
     Scripts/publish.sh
 
-It takes the packs from that run, makes the GitHub release, signs the index, merges it by a pull request, and waits until
-the users get it. If more than words changed, it shows the changes and stops; read them and start it again with
+It takes the packs from that run, makes the GitHub release, checks that allinoneime.com serves the same files, signs the
+index, merges it by a pull request, and waits until the users get it. If more than words changed, it shows the changes and stops; read them and start it again with
 `--approved zh-pinyin-1.2.0`. It also stops at a pack for apps before 0.7.9, until you say in the same way that you typed
 with it. If it stops for another reason, start it again: it goes on where it was.
+
+The app downloads a pack from `https://allinoneime.com/download/<file name>`. A new one is not there yet, so the script stops
+after the release: put the release's file into `public/packs/` of AllInOneIME-site (its README says how), wait until that is
+deployed, and start the script again.
 
 After publishing, install the pack once from the public address, on another Mac:
 `AllInOneIME --install-pack zh-pinyin --packs-dir <empty folder>`.
@@ -122,7 +127,7 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 
 **编程语言包**：「代码」（AllInOneIME 0.6.7 起）和你的语言并列，是一种输入：在你打字时补全编程语言的关键字和基础代码片段，比如打 `de` 出 `def`。每种语言一个小包，只有在「设置 → 常用 → 输入语言 → 添加… → 代码」里加上时才下载。目前有 `python`、`java`、`go`、`typescript`、`javascript`、`c`、`cpp`。每个包是一个几 KB 的 JSON 文件（词和片段文字），放在本仓库的 Release（`coding-<语言>-<版本>`），列在 `coding-packs.json` 里，用和 `packs.json` 同一把密钥签名（`coding-packs.json.sig`）。和所有语言包一样只有数据、没有代码；它们是 AllInOneIME 自己的，放在 [AllInOneIME-Core](https://github.com/MicroZ-LLC/AllInOneIME-Core) 仓库里（`CodingPacks/`），许可证和 App 相同（FSL-1.1-ALv2）。
 
-- `packs.json` 列出所有语言包版本：压缩包的地址（本仓库的 Release 附件）、SHA-256、大小、能用它的最低 App 版本，地址是 https://languages.allinoneime.com/packs.json 。
+- `packs.json` 列出所有语言包版本：压缩包的地址（在 allinoneime.com 上，因为中国大陆打不开 GitHub；同一个文件也是本仓库的 Release 附件，`zh-pinyin` 1.0.0 只在那里）、SHA-256、大小、能用它的最低 App 版本，地址是 https://languages.allinoneime.com/packs.json 。
 - `packs.json.sig` 是它的 Ed25519 签名。App 内置公钥，签名对了才读 `packs.json`，解压前再核对压缩包的大小和 SHA-256。
 - 语言包里是数据（方案、词库、预编译的表、许可证）。只有一个包带脚本：中文包从 1.1.0 起带雾凇拼音的 Lua 脚本，放在 `lua/` 文件夹里，在输入法内由 Rime 运行。引擎（Rime、韩文组字、印地语转写）都在 App 里。压缩包里有链接、程序或编译过的 Lua，或者别处有脚本的，App 一律拒绝。
 - AllInOneIME 0.7.7 以上会自己更新中文包，0.7.9 以上也会自己更新韩语包和印地语包，除非关掉了「自动检查更新」。
@@ -154,7 +159,9 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 
     Scripts/publish.sh
 
-它从那次运行取出语言包，建 GitHub Release，给索引签名，用 pull request 合并，再等到用户能拿到为止。如果改动不只是词，它会显示改动并停下；读完后加上 `--approved zh-pinyin-1.2.0` 再运行。语言包给 0.7.9 之前的 App 用时，它也会停下；手动打字测试过后，用同样的方式再运行。因为别的原因停下时，再运行一次就会接着做。
+它从那次运行取出语言包，建 GitHub Release，核对 allinoneime.com 上能下载到同样的文件，给索引签名，用 pull request 合并，再等到用户能拿到为止。如果改动不只是词，它会显示改动并停下；读完后加上 `--approved zh-pinyin-1.2.0` 再运行。语言包给 0.7.9 之前的 App 用时，它也会停下；手动打字测试过后，用同样的方式再运行。因为别的原因停下时，再运行一次就会接着做。
+
+App 从 `https://allinoneime.com/download/<文件名>` 下载语言包。新的语言包还不在那里，所以脚本建好 Release 后会停下：把 Release 里的文件放进 AllInOneIME-site 的 `public/packs/`（做法见它的 README），等部署完成，再运行一次脚本。
 
 发布后，在另一台 Mac 上从公开地址装一次：`AllInOneIME --install-pack zh-pinyin --packs-dir <空文件夹>`。
 
