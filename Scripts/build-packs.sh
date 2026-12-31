@@ -46,7 +46,40 @@ raw() { # OWNER/NAME COMMIT FILE SHA256 FOLDER: a file of a repository at a comm
     cp "$file" "$5/$3"
 }
 
-chinese_data() { # FOLDER VERSION: rime-ice with its tables built, Quick and the Cangjie shape codes
+archived() { # NAME COMMIT SHA256 FOLDER FILE...: files of rime/NAME's archive into FOLDER, its LICENSE and AUTHORS into FOLDER/NAME
+    local name=$1 top=$1-$2 archive=$DOWNLOADS/$1-$2.tar.gz folder=$4 file files=()
+    fetch "https://github.com/rime/$1/archive/$2.tar.gz" "$3" "$archive"
+    shift 4
+    for file in "$@"; do files+=("$top/$file"); done
+    mkdir -p "$folder/$name"
+    tar -xzf "$archive" -C "$folder" --strip-components 1 "${files[@]}"
+    tar -xzf "$archive" -C "$folder/$name" --strip-components 1 "$top/LICENSE" "$top/AUTHORS"
+}
+
+zhuyin_and_wubi() { # FOLDER: Zhuyin's data, with Taiwan's words added to its dictionary, and Wubi's
+    local own=$1 top=libchewing-data-$CHEWING_DATA_COMMIT archive=$DOWNLOADS/libchewing-data-$CHEWING_DATA_COMMIT.tar.gz
+    local words=$work/libchewing-data
+    archived rime-bopomofo "$RIME_BOPOMOFO_COMMIT" "$RIME_BOPOMOFO_SHA256" "$own" bopomofo.schema.yaml zhuyin.yaml
+    archived rime-terra-pinyin "$RIME_TERRA_PINYIN_COMMIT" "$RIME_TERRA_PINYIN_SHA256" "$own" terra_pinyin.dict.yaml
+    archived rime-stroke "$RIME_STROKE_COMMIT" "$RIME_STROKE_SHA256" "$own" stroke.schema.yaml stroke.dict.yaml
+    archived rime-essay "$RIME_ESSAY_COMMIT" "$RIME_ESSAY_SHA256" "$own" essay.txt
+
+    fetch "https://github.com/chewing/libchewing-data/archive/$CHEWING_DATA_COMMIT.tar.gz" "$CHEWING_DATA_SHA256" "$archive"
+    rm -rf "${words:?}" && mkdir -p "$words" "$own/libchewing-data"
+    tar -xzf "$archive" -C "$words" --strip-components 3 "$top/dict/chewing/tsi.csv"
+    python3 -B "$here/merge-zhuyin-words.py" --spelling "$own/zhuyin.yaml" --essay "$own/essay.txt" --words "$words/tsi.csv" \
+        --source "libchewing-data $CHEWING_DATA_COMMIT" --date "$ZHUYIN_MERGE_VERSION" "$own/terra_pinyin.dict.yaml" "$words/merged"
+    mv "$words/merged" "$own/terra_pinyin.dict.yaml"
+    # The word list has no license file: its own header is its notice.
+    grep '^# dc:' "$words/tsi.csv" > "$own/libchewing-data/NOTICE"
+
+    raw rime/rime-wubi "$RIME_WUBI_COMMIT" wubi86.schema.yaml "$RIME_WUBI_SCHEMA_SHA256" "$own"
+    raw rime/rime-wubi "$RIME_WUBI_COMMIT" wubi86.dict.yaml "$RIME_WUBI_DICT_SHA256" "$own"
+    raw rime/rime-wubi "$RIME_WUBI_COMMIT" LICENSE "$RIME_WUBI_LICENSE_SHA256" "$own/rime-wubi"
+    raw rime/rime-wubi "$RIME_WUBI_COMMIT" AUTHORS "$RIME_WUBI_AUTHORS_SHA256" "$own/rime-wubi"
+}
+
+chinese_data() { # FOLDER VERSION: rime-ice with its tables built, Quick, the Cangjie shape codes, Zhuyin and Wubi
     local data=$1 stamp librime=$work/librime own=$work/zh-pinyin-own archive
     stamp=$(python3 -B "$here/pack-time.py" "$2")
     archive=$DOWNLOADS/$LIBRIME_TARBALL
@@ -79,6 +112,7 @@ chinese_data() { # FOLDER VERSION: rime-ice with its tables built, Quick and the
     archive=$DOWNLOADS/rime-lua-aux-code-$AUX_CODE_COMMIT.tar.gz
     fetch "https://github.com/HowcanoeWang/rime-lua-aux-code/archive/$AUX_CODE_COMMIT.tar.gz" "$AUX_CODE_SHA256" "$archive"
     tar -xzf "$archive" -C "$own" --strip-components 1 "rime-lua-aux-code-$AUX_CODE_COMMIT/aux_code/cangjie5_quick_code.txt"
+    zhuyin_and_wubi "$own"
     # What is not from rime-ice's zip has the time of this build: give it the fixed one.
     find "$own" "$data/build" -type f -exec touch -t "$stamp" {} +
     rsync -a "$own/" "$data/"

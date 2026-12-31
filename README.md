@@ -8,7 +8,7 @@ packs are published.
 
 | Pack | What it is |
 |---|---|
-| `zh-pinyin` | Chinese (pinyin): the [rime-ice](https://github.com/iDvel/rime-ice) dictionaries, schema and Lua scripts (dates, lunar calendar, calculator) for [Rime](https://rime.im), prebuilt; Quick, and the Cangjie shape codes |
+| `zh-pinyin` | Chinese (pinyin): the [rime-ice](https://github.com/iDvel/rime-ice) dictionaries, schema and Lua scripts (dates, lunar calendar, calculator) for [Rime](https://rime.im), prebuilt; Quick, and the Cangjie shape codes; since 1.2.0 Zhuyin and Wubi |
 | `ko-hangul` | Korean: the 2-set (Dubeolsik) layout's keys and how jamo make syllables |
 | `hi-phonetic` | Hindi: Latin letters as they sound in Devanagari, and common words as Hindi spells them |
 
@@ -105,11 +105,11 @@ publish a higher number, with the old pins if need be.
 ## Licenses
 
 Each pack keeps its own license: `zh-pinyin` carries rime-ice's `LICENSE` (GPL-3.0) inside the archive, and the licenses of
-rime-quick and rime-cangjie beside their data. `ko-hangul` and
+Quick's, Zhuyin's and Wubi's sources beside their data. `ko-hangul` and
 `hi-phonetic` are AllInOneIME's own data, kept in AllInOneIME-Core (`LanguagePacks/`) under the same license as the app
 (FSL-1.1-ALv2). [`NOTICES.md`](NOTICES.md) says what is in the Chinese pack and whose it is.
 
-This repository is GPL-3.0, but `Scripts/make-language-pack.sh` and `Scripts/build-packs-index.swift` came from the app and keep its license, [FSL-1.1-ALv2](https://github.com/MicroZ-LLC/AllInOneIME/blob/HEAD/LICENSE).
+This repository is GPL-3.0, but `Scripts/make-language-pack.sh`, `Scripts/build-packs-index.swift` and `Scripts/merge-zhuyin-words.py` came from the app and keep its license, [FSL-1.1-ALv2](https://github.com/MicroZ-LLC/AllInOneIME/blob/HEAD/LICENSE).
 
 ---
 
@@ -119,7 +119,7 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 
 | 语言包 | 内容 |
 |---|---|
-| `zh-pinyin` | 中文（拼音）：[雾凇拼音](https://github.com/iDvel/rime-ice)的词库、方案和 Lua 脚本（日期、农历、计算器），给 [Rime](https://rime.im) 用，预先编译好；还有速成和仓颉辅助码 |
+| `zh-pinyin` | 中文（拼音）：[雾凇拼音](https://github.com/iDvel/rime-ice)的词库、方案和 Lua 脚本（日期、农历、计算器），给 [Rime](https://rime.im) 用，预先编译好；还有速成和仓颉辅助码；从 1.2.0 起也有注音和五笔 |
 | `ko-hangul` | 韩语：两套式（두벌식）键位，以及字母怎么组成音节 |
 | `hi-phonetic` | 印地语：拉丁字母按发音对应的天城文，以及常用词的正确拼法 |
 
@@ -132,8 +132,8 @@ AllInOneIME 本身只带英文。其他输入语言都是**语言包**，只有�
 - 语言包里是数据（方案、词库、预编译的表、许可证）。只有一个包带脚本：中文包从 1.1.0 起带雾凇拼音的 Lua 脚本，放在 `lua/` 文件夹里，在输入法内由 Rime 运行。引擎（Rime、韩文组字、印地语转写）都在 App 里。压缩包里有链接、程序或编译过的 Lua，或者别处有脚本的，App 一律拒绝。
 - AllInOneIME 0.7.7 以上会自己更新中文包，0.7.9 以上也会自己更新韩语包和印地语包，除非关掉了「自动检查更新」。
 - 签名密钥和[插件库](https://github.com/MicroZ-LLC/AllInOneIME-plugins)的是分开的。
-- 每个语言包保留自己的许可证：`zh-pinyin` 的压缩包里带着雾凇拼音的 `LICENSE`（GPL-3.0），以及 rime-quick 和 rime-cangjie 的许可证；`ko-hangul` 和 `hi-phonetic` 是 AllInOneIME 自己的数据，放在 AllInOneIME-Core 仓库里（`LanguagePacks/`），许可证和 App 相同（FSL-1.1-ALv2）。中文包里有什么、是谁的，见 [`NOTICES.md`](NOTICES.md)。
-- 本仓库用 GPL-3.0，但 `Scripts/make-language-pack.sh` 和 `Scripts/build-packs-index.swift` 来自 App，保留 App 的许可证（FSL-1.1-ALv2）。
+- 每个语言包保留自己的许可证：`zh-pinyin` 的压缩包里带着雾凇拼音的 `LICENSE`（GPL-3.0），以及速成、注音、五笔各来源的许可证；`ko-hangul` 和 `hi-phonetic` 是 AllInOneIME 自己的数据，放在 AllInOneIME-Core 仓库里（`LanguagePacks/`），许可证和 App 相同（FSL-1.1-ALv2）。中文包里有什么、是谁的，见 [`NOTICES.md`](NOTICES.md)。
+- 本仓库用 GPL-3.0，但 `Scripts/make-language-pack.sh`、`Scripts/build-packs-index.swift` 和 `Scripts/merge-zhuyin-words.py` 来自 App，保留 App 的许可证（FSL-1.1-ALv2）。
 
 ### 怎么做一个语言包
 

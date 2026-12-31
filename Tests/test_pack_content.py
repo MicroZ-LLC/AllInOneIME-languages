@@ -126,9 +126,7 @@ class Files(Content):
         self.good(self.check(version="1.1.1", min_app="0.7.7"))
 
     def test_a_file_with_a_name_the_app_owns_is_refused(self):
-        for path in ("lua/aux_code.lua", "lua/allinoneime_removed.lua", "lua/Aux_Code.lua", "bopomofo.schema.yaml", "zhuyin.yaml",
-                     "terra_pinyin.dict.yaml", "stroke.schema.yaml", "stroke.dict.yaml", "essay.txt", "wubi86.schema.yaml",
-                     "wubi86.dict.yaml", "WUBI86.dict.yaml"):
+        for path in ("lua/aux_code.lua", "lua/allinoneime_removed.lua", "lua/Aux_Code.lua"):
             with self.subTest(path):
                 self.file(path, "return {}\n")
                 self.read_scripts()
@@ -137,9 +135,9 @@ class Files(Content):
                 self.read_scripts()
         self.good(self.check())
 
-    def test_each_missing_file_of_1_1_0_is_refused(self):
+    def test_each_missing_file_of_the_list_is_refused(self):
         for path in ("LICENSE", "custom_phrase.txt", "lua/lunar.db", "lua/search.lua", "opencc/emoji.txt", "symbols_v.yaml",
-                     "build/melt_eng.table.bin", "rime-quick/LICENSE", "en_dicts/cn_en.txt"):
+                     "build/melt_eng.table.bin", "rime-quick/LICENSE", "rime-essay/AUTHORS", "libchewing-data/NOTICE", "en_dicts/cn_en.txt"):
             with self.subTest(path):
                 self.missing(path)
 
@@ -149,10 +147,11 @@ class Files(Content):
         self.refused(self.check(), path + " is missing")
         os.rename(away, os.path.join(self.pack, path))
 
-    def test_a_missing_quick_file_or_shuangpin_schema_is_refused_even_if_the_list_does_not_name_it(self):
+    def test_a_missing_file_the_app_needs_is_refused_even_if_the_list_does_not_name_it(self):
         write(self.world.at("repo/zh-pinyin/files.txt"), "# none\nLICENSE\n")
         for path in ["quick5.schema.yaml", "quick5.dict.yaml", "quick5.supplement.dict.yaml", "cangjie5.base.dict.yaml",
-                     "aux_code/cangjie5_quick_code.txt"] + [name for name in small_packs.files() if name.startswith("double_pinyin")]:
+                     "aux_code/cangjie5_quick_code.txt", "bopomofo.schema.yaml", "zhuyin.yaml", "terra_pinyin.dict.yaml",
+                     "stroke.schema.yaml", "stroke.dict.yaml", "essay.txt", "wubi86.schema.yaml", "wubi86.dict.yaml"] + [name for name in small_packs.files() if name.startswith("double_pinyin")]:
             with self.subTest(path):
                 self.missing(path)
         self.good(self.check())
