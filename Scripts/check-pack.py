@@ -25,14 +25,14 @@ CODE = {".lua", ".dylib", ".so", ".bundle", ".app", ".framework", ".sh", ".py", 
 PROGRAM = (b"#!", b"\x7fELF", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe",
            b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf")
 # What the app itself puts into the pack's folder. The pack's own file would win over the app's.
-APP_OWNS = {"lua/aux_code.lua", "lua/allinoneime_removed.lua",
-            "bopomofo.schema.yaml", "zhuyin.yaml", "terra_pinyin.dict.yaml", "stroke.schema.yaml", "stroke.dict.yaml", "essay.txt",
-            "wubi86.schema.yaml", "wubi86.dict.yaml"}
+APP_OWNS = {"lua/aux_code.lua", "lua/allinoneime_removed.lua"}
 SHUANGPIN = ["double_pinyin%s.schema.yaml" % end for end in ("", "_abc", "_flypy", "_jiajia", "_mspy", "_sogou", "_ziguang")]
 # What the app asks a Chinese pack for, whatever files.txt says.
 CHINESE = ["default.yaml", "rime_ice.schema.yaml", "rime_ice.dict.yaml", "build/rime_ice.table.bin", "build/rime_ice.schema.yaml",
            "quick5.schema.yaml", "quick5.dict.yaml", "quick5.supplement.dict.yaml", "cangjie5.base.dict.yaml",
-           "aux_code/cangjie5_quick_code.txt"]
+           "aux_code/cangjie5_quick_code.txt",
+           "bopomofo.schema.yaml", "zhuyin.yaml", "terra_pinyin.dict.yaml", "stroke.schema.yaml", "stroke.dict.yaml", "essay.txt",
+           "wubi86.schema.yaml", "wubi86.dict.yaml"]
 TABLES = {"ko-hangul": "hangul.json", "hi-phonetic": "hindi.json"}
 KEPT_PERCENT = 95
 
@@ -250,7 +250,7 @@ def chinese(folder, min_app, last):
                  for path in sorted(present) if path.lower() in owned]
     missing = [name for name in CHINESE + SHUANGPIN if name not in present]
     problems += ["%s is missing: the app needs it" % name for name in missing]
-    problems += ["%s is missing: 1.1.0 has it. If nothing needs it any more, take its line out of zh-pinyin/files.txt" % name
+    problems += ["%s is missing: 1.2.0 has it. If nothing needs it any more, take its line out of zh-pinyin/files.txt" % name
                  for name in list_lines("files.txt") if name not in present and name not in missing]
     problems += unlisted(folder, last)
     if not {"rime_ice.schema.yaml", "build/rime_ice.schema.yaml"} & set(missing):

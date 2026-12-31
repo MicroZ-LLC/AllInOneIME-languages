@@ -9,6 +9,12 @@ exact release and commits are in `versions.mk`. The Korean, Hindi and coding pac
 | rime-quick 速成: Quick's `quick5` schema, its dictionary `quick5.dict.yaml` and the characters it adds, `quick5.supplement.dict.yaml` | LGPL-3.0 | https://github.com/rime/rime-quick |
 | rime-cangjie 倉頡: `cangjie5.base.dict.yaml`, the Cangjie table Quick's dictionary imports; its header says "License: GPL" (see below) | LGPL-3.0 (the repository's LICENSE) | https://github.com/rime/rime-cangjie |
 | rime-cangjie 仓颉: `aux_code/cangjie5_quick_code.txt`, rime-lua-aux-code's table of Cangjie 5's first and last codes, made from rime-cangjie's dictionary | LGPL-3.0; rime-lua-aux-code is MIT | https://github.com/rime/rime-cangjie, https://github.com/HowcanoeWang/rime-lua-aux-code |
+| rime-bopomofo 注音: Zhuyin's `bopomofo` schema and its spelling rules, `zhuyin.yaml` | LGPL-3.0 | https://github.com/rime/rime-bopomofo |
+| rime-terra-pinyin 地球拼音: `terra_pinyin.dict.yaml`, the dictionary Zhuyin types from; modified: Taiwan's words and readings added (see below) | LGPL-3.0 | https://github.com/rime/rime-terra-pinyin |
+| libchewing-data 新酷音: the words, readings and weights added to `terra_pinyin.dict.yaml` | LGPL-2.1-or-later, used under the LGPL-3.0 | https://github.com/chewing/libchewing-data |
+| rime-stroke 五筆畫: `stroke.schema.yaml` and `stroke.dict.yaml`, Zhuyin's lookup by strokes | LGPL-3.0 | https://github.com/rime/rime-stroke |
+| rime-essay 八股文: `essay.txt`, the word list that weighs Zhuyin's words and Quick's | LGPL-3.0 | https://github.com/rime/rime-essay |
+| rime-wubi 五笔 86: Wubi's `wubi86` schema and its dictionary, `wubi86.dict.yaml` | LGPL-3.0 | https://github.com/rime/rime-wubi |
 
 The tables in `build/` are built from rime-ice's dictionaries by librime (BSD-3-Clause, https://github.com/rime/librime).
 librime itself is in the app, not in the pack.
@@ -72,6 +78,31 @@ characters' codes are from 《五倉世紀》 by 倉頡之友, www.chinesecj.com
 while rime-cangjie's LICENSE and AUTHORS say LGPL-3.0. It is included with its source at the pinned commit, under either
 reading. `cangjie5_quick_code.txt` is made from `cangjie5.dict.yaml`, whose header says the same. Because of that header
 these files are in the pack and never in the app.
+
+## rime-bopomofo, rime-terra-pinyin, rime-stroke, rime-essay and libchewing-data (Zhuyin)
+
+These files are in the pack since its version 1.2.0; before, the app brought them. They are licensed under the GNU Lesser
+General Public License v3.0, which incorporates the GNU General Public License v3.0 (the pack has its text, rime-ice's
+LICENSE). Each repository's LICENSE and AUTHORS are in the pack's folder of its name. Their copyright holders, as the
+AUTHORS files list them: rime-bopomofo, Gong Chen (佛振); rime-terra-pinyin, Gong Chen and Kunki Chiu, with data refined
+from Chewing (新酷音, LGPL), OpenCC (Apache-2.0), Android Pinyin IME (Apache-2.0) and moedict.tw (萌典, CC0 1.0);
+rime-stroke, 四季的風, 雪齋, Kunki Chou and 宋天, redistributed under the LGPL after the licensing statement of the CNS11643
+database; rime-essay, Gong Chen, Kunki Chiu and ksqsf, with data refined from the same sources.
+
+All but one are unmodified. `terra_pinyin.dict.yaml` is modified by AllInOneIME (the date is in its header): words, readings
+and weights from libchewing-data's word list (Copyright (c) libchewing Core Team; the GNU Lesser General Public License,
+version 2.1 or any later version, of which AllInOneIME takes version 3.0) are added, with a few readings and weights of
+AllInOneIME's own for how Taiwan writes and says them. The modified dictionary is a text file under the LGPL-3.0;
+`Scripts/merge-zhuyin-words.py` makes it from the two sources, at the commits in `versions.mk`. The word list's own notice
+is `libchewing-data/NOTICE` in the pack.
+
+## rime-wubi (Wubi 86)
+
+In the pack since its version 1.2.0; before, the app brought it. Its schema and dictionary are licensed under the GNU
+Lesser General Public License v3.0, which incorporates the GNU General Public License v3.0 (the pack has its text,
+rime-ice's LICENSE). They are unmodified; rime-wubi's LICENSE and AUTHORS are in the pack's `rime-wubi/`. Their copyright
+holders, as the AUTHORS file lists them: the dictionary, derived from ibus-table by acevery (Yu Yuwei), based on the original
+work of 王永民 (Wang Yongmin, public domain); the schema, Gong Chen.
 
 ## rime-lua-aux-code
 

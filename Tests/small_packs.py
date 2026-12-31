@@ -1,4 +1,4 @@
-"""Small made-up packs: a Chinese one with every file of 1.1.0, a few bytes each, and what it is built from."""
+"""Small made-up packs: a Chinese one with every file of 1.2.0, a few bytes each, and what it is built from."""
 import io
 import os
 import shutil
@@ -36,8 +36,14 @@ custom_phrase:
 """
 
 
+# What Scripts/merge-zhuyin-words.py reads: the spelling rules, and a word of Taiwan's list whose reading the dictionary lacks.
+SPELLING = "pinyin_to_zhuyin:\n  - xform/^yi/i/\n\n"
+READINGS = [("一", "yi1"), ("億", "yi4"), ("起", "qi3")]
+TAIWAN = "# dc:title,made up,\n# dc:license,LGPL-2.1-or-later,\n一起,9,ㄧˋ ㄑㄧˇ\n"
+
+
 def files():
-    """The files of the Chinese pack 1.1.0."""
+    """The files of the Chinese pack 1.2.0."""
     return [line for line in read(os.path.join(ROOT, "zh-pinyin/files.txt")).splitlines() if line and line[0] != "#"]
 
 
@@ -75,6 +81,9 @@ def chinese(folder, words=None, english=None):
         write(os.path.join(folder, path), text)
     write(os.path.join(folder, "rime_ice.schema.yaml"), SCHEMA)
     write(os.path.join(folder, "build/rime_ice.schema.yaml"), SCHEMA)
+    write(os.path.join(folder, "zhuyin.yaml"), SPELLING)
+    write(os.path.join(folder, "essay.txt"), "一起\t100\n")
+    write(os.path.join(folder, "terra_pinyin.dict.yaml"), "# Rime dictionary\n" + dictionary("terra_pinyin", READINGS))
     write(os.path.join(folder, "lua/lunar.db"), b"SQLite format 3\0made up")
     write(os.path.join(folder, "rime_ice.dict.yaml"), dictionary("rime_ice", imports=("cn_dicts/8105", "cn_dicts/base")))
     write(os.path.join(folder, "melt_eng.dict.yaml"), dictionary("melt_eng", imports=("en_dicts/en",)))
@@ -121,7 +130,8 @@ def sources(folder):
                 archive.addfile(item, io.BytesIO(data))
         return out.getvalue()
 
-    own = ("quick5.", "rime-quick/", "rime-cangjie/", "cangjie5.", "aux_code/", "build/", "lua/LICENSE", "default.custom", "pack.json")
+    own = ("quick5.", "rime-quick/", "rime-cangjie/", "cangjie5.", "aux_code/", "build/", "lua/LICENSE", "default.custom", "pack.json",
+           "rime-", "libchewing-data/", "bopomofo.", "zhuyin.", "terra_pinyin.", "stroke.", "essay.", "wubi86.")
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
         for path in files():
@@ -141,6 +151,22 @@ def sources(folder):
             ("RIME_CANGJIE_LICENSE", "rime-cangjie", "3", "rime-cangjie/LICENSE"),
             ("RIME_CANGJIE_AUTHORS", "rime-cangjie", "3", "rime-cangjie/AUTHORS")):
         page(name, "https://raw.githubusercontent.com/rime/%s/%s/%s" % (repository, commit * 40, os.path.basename(path)), content(path))
+    for name, repository, digit, paths in (
+            ("RIME_BOPOMOFO", "rime-bopomofo", "5", ["bopomofo.schema.yaml", "zhuyin.yaml"]),
+            ("RIME_TERRA_PINYIN", "rime-terra-pinyin", "6", ["terra_pinyin.dict.yaml"]),
+            ("RIME_STROKE", "rime-stroke", "7", ["stroke.schema.yaml", "stroke.dict.yaml"]),
+            ("RIME_ESSAY", "rime-essay", "8", ["essay.txt"])):
+        top, values[name + "_COMMIT"] = "%s-%s/" % (repository, digit * 40), digit * 40
+        page(name, "https://github.com/rime/%s/archive/%s.tar.gz" % (repository, digit * 40),
+             tar("w:gz", [(top + path, content(path), 0o644) for path in paths] +
+                 [(top + path, content(repository + "/" + path), 0o644) for path in ("LICENSE", "AUTHORS")]))
+    values["CHEWING_DATA_COMMIT"], values["ZHUYIN_MERGE_VERSION"] = "9" * 40, "2026-09-01"
+    page("CHEWING_DATA", "https://github.com/chewing/libchewing-data/archive/%s.tar.gz" % ("9" * 40),
+         tar("w:gz", [("libchewing-data-%s/dict/chewing/tsi.csv" % ("9" * 40), TAIWAN.encode(), 0o644)]))
+    values["RIME_WUBI_COMMIT"] = "a" * 40
+    for name, path in (("SCHEMA", "wubi86.schema.yaml"), ("DICT", "wubi86.dict.yaml"), ("LICENSE", "rime-wubi/LICENSE"),
+                       ("AUTHORS", "rime-wubi/AUTHORS")):
+        page("RIME_WUBI_" + name, "https://raw.githubusercontent.com/rime/rime-wubi/%s/%s" % ("a" * 40, os.path.basename(path)), content(path))
     page("AUX_CODE", "https://github.com/HowcanoeWang/rime-lua-aux-code/archive/%s.tar.gz" % ("4" * 40),
          tar("w:gz", [("rime-lua-aux-code-%s/aux_code/cangjie5_quick_code.txt" % ("4" * 40),
                        content("aux_code/cangjie5_quick_code.txt"), 0o644)]))

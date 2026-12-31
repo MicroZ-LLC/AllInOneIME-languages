@@ -5,8 +5,8 @@
 # the pack needs a newer one, and the pins. A published number is never used again.
 
 # Chinese (zh-pinyin). A new version after 1.1.x needs app 0.7.9 or later.
-ZH_PINYIN_VERSION := 1.1.0
-ZH_PINYIN_MIN_APP := 0.7.7
+ZH_PINYIN_VERSION := 1.2.0
+ZH_PINYIN_MIN_APP := 0.7.9
 
 # Korean (ko-hangul) and Hindi (hi-phonetic), from AllInOneIME-Core.
 KO_HANGUL_VERSION := 1.0.0
@@ -59,3 +59,27 @@ RIME_CANGJIE_AUTHORS_SHA256 := fdc15be409ae8776d516385da6f9e021b49f98fa58d3c610c
 # The Cangjie shape codes' table: rime-lua-aux-code (MIT).
 AUX_CODE_COMMIT := f9780033396f8998697c2a004d40bd543c46308b
 AUX_CODE_SHA256 := 863cda2fe0266af8af3d66a06ebd00a1d65f3bf6a3945ae386d29ba5cf40b762
+
+# Zhuyin (LGPL-3.0), each repository's archive: rime-bopomofo's schema and its spelling rules, the dictionary it types from
+# (rime-terra-pinyin), the one its lookup by strokes reads (rime-stroke) and the word list that weighs them (rime-essay).
+RIME_BOPOMOFO_COMMIT := 6085c9a38a4a728047862b33d67eee18aa86f3b9
+RIME_BOPOMOFO_SHA256 := 5fc0719e8fe9b2eb8aa05c505ffb2b39d972e637951531182dd7d745a83bda51
+RIME_TERRA_PINYIN_COMMIT := 723e51bc266cf9464530c1ddedb856aa18e3da34
+RIME_TERRA_PINYIN_SHA256 := 34dd53684366f2e6b6598fa019ab68171aaa738da064768fab0d4349530f5841
+RIME_STROKE_COMMIT := 1e8fff9b9494ddec23b0cbc526bcfd8171a6fd48
+RIME_STROKE_SHA256 := 1347a57ab4cf269be9b1c49ce50facfe60617207f2780604fe82914070da8a80
+RIME_ESSAY_COMMIT := 054920de4f54c9e5994276a96a4fc2a35cb51aa3
+RIME_ESSAY_SHA256 := 3339b40aae91b0216d393aeccc6a8f7daad56a1f3a5e1ffcf464c80690d1b6ce
+
+# Taiwan's words and readings, which Scripts/merge-zhuyin-words.py adds to Zhuyin's dictionary: libchewing-data
+# (LGPL-2.1-or-later). ZHUYIN_MERGE_VERSION is the day that script or its sources last changed; the dictionary's header names it.
+CHEWING_DATA_COMMIT := c44e81aef24b06f1509f19e1be54c99812d0c43f
+CHEWING_DATA_SHA256 := 8a3847b7f4b2d5493b0abbbffcd409c1844703e10b6a31572abc1a3ceb5017b3
+ZHUYIN_MERGE_VERSION := 2026-12-30
+
+# Wubi 86: rime-wubi (LGPL-3.0).
+RIME_WUBI_COMMIT := 152a0d3f3efe40cae216d1e3b338242446848d07
+RIME_WUBI_SCHEMA_SHA256 := cdb5aac1a9aa071552d5fdffdfe5a6618b429b19358b8b1e003130e835d5a166
+RIME_WUBI_DICT_SHA256 := f833d86b72341fe82e069a425b6625f29ef85f1bc0f34f6fb7975fe514888b5a
+RIME_WUBI_LICENSE_SHA256 := da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768
+RIME_WUBI_AUTHORS_SHA256 := 4e4ca0e3ae6763a7cd5913f92c3b28091a7ec97d5cf4fc96c8f1a294e43f2839

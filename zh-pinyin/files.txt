@@ -1,7 +1,8 @@
-# The files of the Chinese pack 1.1.0. Every later pack must have them. If a file is gone upstream and nothing
+# The files of the Chinese pack 1.2.0. Every later pack must have them. If a file is gone upstream and nothing
 # needs it, take its line out here.
 LICENSE
 aux_code/cangjie5_quick_code.txt
+bopomofo.schema.yaml
 build/default.yaml
 build/melt_eng.prism.bin
 build/melt_eng.reverse.bin
@@ -42,6 +43,8 @@ en_dicts/cn_en_sogou.txt
 en_dicts/cn_en_ziguang.txt
 en_dicts/en.dict.yaml
 en_dicts/en_ext.dict.yaml
+essay.txt
+libchewing-data/NOTICE
 lua/LICENSE
 lua/autocap_filter.lua
 lua/calc_translator.lua
@@ -84,14 +87,30 @@ quick5.schema.yaml
 quick5.supplement.dict.yaml
 radical_pinyin.dict.yaml
 radical_pinyin.schema.yaml
+rime-bopomofo/AUTHORS
+rime-bopomofo/LICENSE
 rime-cangjie/AUTHORS
 rime-cangjie/LICENSE
+rime-essay/AUTHORS
+rime-essay/LICENSE
 rime-quick/AUTHORS
 rime-quick/LICENSE
+rime-stroke/AUTHORS
+rime-stroke/LICENSE
+rime-terra-pinyin/AUTHORS
+rime-terra-pinyin/LICENSE
+rime-wubi/AUTHORS
+rime-wubi/LICENSE
 rime_ice.dict.yaml
 rime_ice.schema.yaml
 squirrel.yaml
+stroke.dict.yaml
+stroke.schema.yaml
 symbols_caps_v.yaml
 symbols_v.yaml
 t9.schema.yaml
+terra_pinyin.dict.yaml
 weasel.yaml
+wubi86.dict.yaml
+wubi86.schema.yaml
+zhuyin.yaml
